@@ -25,7 +25,13 @@ export const chartRequestSchema = z
     locations: z
       .array(
         z.object({
-          name: z.string().min(1).max(100).describe("Place name, e.g. Lyon"),
+          name: z
+            .string()
+            .min(1)
+            .max(100)
+            .describe(
+              "Place name in English or Latin script, e.g. Lyon, Moscow",
+            ),
           countryCode: z
             .string()
             .regex(/^[A-Za-z]{2}$/)
@@ -51,7 +57,13 @@ export const chartRequestSchema = z
       type: z
         .enum(["line", "bar", "area", "range"])
         .describe("range: daily min–max band of the temperature"),
-      title: z.string().min(1).max(80).describe("Chart title, user's language"),
+      title: z
+        .string()
+        .min(1)
+        .max(80)
+        .describe(
+          "Chart title in the language of the user's last message, e.g. Temperatures in Lyon",
+        ),
     }),
   })
   .superRefine((request, ctx) => {

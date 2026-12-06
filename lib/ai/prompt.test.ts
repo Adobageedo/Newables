@@ -25,3 +25,15 @@ describe("buildSystemPrompt scope", () => {
     expect(prompt).toContain("Mixed request");
   });
 });
+
+describe("buildSystemPrompt language and places", () => {
+  it("asks for the title in the user's language, places in Latin script, no text before the tool", () => {
+    const prompt = buildSystemPrompt(new Date("2026-12-06T12:00:00Z"));
+    expect(prompt).toContain(
+      "chart title in the language of the user's last message",
+    );
+    expect(prompt).toContain("Latin script");
+    expect(prompt).toContain("write nothing before it");
+    expect(prompt).toContain("even on a Sunday");
+  });
+});

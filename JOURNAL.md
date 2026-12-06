@@ -58,6 +58,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D46 | 2026-12-06 | En-têtes de sécurité | Sur toutes les réponses : `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. **Pas de CSP sur les scripts** : il faudrait un nonce par requête et un rendu dynamique de chaque page, pour peu de gain, le texte du modèle étant déjà rendu sans HTML (D16) | Appliquée |
 | D47 | 2026-12-06 | Passé récent et appels réseau | **Les 30 derniers jours viennent de la Forecast API**, l'archive ne sert qu'au-delà (`splitBySource`, change D41). Constaté au test Playwright : `archive-api.open-meteo.com` a dépassé 7 fois le délai de connexion (10 s), et 8 graphiques sur environ 60 ont échoué (`UPSTREAM_ERROR`) alors que la Forecast API répondait ; depuis D41, même « cette semaine » ou « hier » dépendaient de l'archive. La Forecast API a des valeurs réelles sur environ 70 jours (D41), 30 laissent une marge. Chaque appel a un **délai de 8 s et une seule nouvelle tentative** sur erreur réseau ou délai dépassé ; une erreur HTTP n'est pas retentée (l'API a répondu). La bascule « passé / prévision » du graphique reste à l'heure courante : elle ne dépend pas de la source | Appliquée |
 | D48 | 2026-12-06 | Message trop long | **Le composer s'arrête à 2000 caractères** (`maxLength`, aussi sur l'édition d'un message), avec une seule constante `MAX_MESSAGE_LENGTH` (`lib/chat/limits.ts`) partagée avec la route. Constaté au test : après un 413, le client gardait le message refusé comme parent, alors que le serveur ne l'avait jamais enregistré ; le message suivant recevait `400 Unknown parent` et la conversation se vidait. Le 413 du serveur reste en filet de sécurité. Écarté : retirer le message refusé de l'arbre côté client, ce qui demande de toucher au runtime assistant-ui | Appliquée |
+| D49 | 2026-12-06 | Consignes du prompt (langue, lieux, semaine) | Quatre règles, constatées au test Playwright puis vérifiées sur les mêmes questions : **titre du graphique dans la langue du dernier message**, écrit aussi dans la description du champ `title` (le modèle lit le schéma au moment d'écrire le titre : 3 titres français sur 3 pour une question en anglais) ; **rien avant l'appel d'outil** (en espagnol, le raisonnement sur les dates s'affichait, collé à la réponse) ; **noms de lieux en anglais ou en alphabet latin** (le géocodeur ne trouvait pas « Москва ») ; **« cette semaine » = lundi à dimanche de la semaine en cours, même un dimanche** (le français prenait la semaine en cours, l'anglais et l'allemand les 7 jours suivants) | Appliquée |
 
 ---
 
@@ -517,3 +518,20 @@ Serveur (route Next)                                                   ▼
 **À faire hors code** : appliquer la migration sur le projet Supabase (`supabase db push`).
 
 **Relevé, non traité dans cette session** : dans `onEnd`, si l'enregistrement de la réponse échoue, la consommation n'est pas enregistrée ; à vérifier aussi : la consommation d'une réponse interrompue (bouton Stop, `abortSignal: req.signal`) est-elle bien comptée ?
+
+---
+
+## Session 26 : test de bout en bout dans le navigateur (2026-12-06)
+
+**Demande** : proposer une liste de messages pour tester l'application et ses limites, les jouer avec Playwright sur `localhost`, relever ce qui ne va pas, puis corriger les trois premiers points.
+
+**Méthode** : un script Playwright (hors dépôt) ouvre une conversation par cas, envoie le message, lit le flux de `/api/chat` (appel d'outil, résumé ou erreur, graphique, texte) et fait une capture. Environ 60 cas : exemples de la consigne, choix du graphique, classements, comparaisons, limites de dates, géocodage et fuseaux, langues, hors périmètre, injection de prompt et rendu sûr, multi-tours. Contrôles HTTP directs : 401 sans session, 404 sur un fil inconnu, 400 sur un corps invalide, 403 depuis une autre origine.
+
+**Corrigé** : D47 (30 derniers jours par la Forecast API, délai et nouvelle tentative), D48 (composer limité à 2000 caractères), D49 (quatre consignes du prompt). Chaque correction a été rejouée dans le navigateur.
+
+**Relevé, non traité** :
+- le premier message envoyé juste après l'ouverture de la page est parfois perdu ou part en retard (erreur assistant-ui « empty thread placeholder » dans la console) ; observé sous charge en mode dev, à reproduire sur `pnpm start` avant de corriger ;
+- libellés des séries et des axes en français quand la question est dans une autre langue (choix assumé : interface en français) ;
+- un dimanche, « this week » montre la semaine écoulée, même pour une question au futur (conséquence de D49) ;
+- la pluie d'un même jour récent diffère selon la source (0,3 mm par l'archive, 0 mm par la Forecast API pour Paris le 5 décembre) : deux modèles différents, à savoir expliquer.
+
