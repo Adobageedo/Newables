@@ -112,7 +112,7 @@ Density is operational: 14px list rows, 32px rail items, one 44rem reading colum
 - Cream ground, ink-green text and rail, amber used sparingly.
 - Space Grotesk headings, DM Sans text, JetBrains Mono for data and provenance with tabular numerals.
 - The rail is an ink island that re-scopes the generic tokens.
-- Provenance (source, place, period) is always visible, always in mono.
+- The source is always visible under a chart, in mono; place and period live in the title and axes (D40).
 - Gently curved corners (8px base), soft ink-tinted shadows, no hard edges or offsets.
 
 ### Where styles live
@@ -227,7 +227,7 @@ One component, `components/ui/button.tsx`, with variants; never a one-off class 
 - **Assistant:** unboxed text on the ground, relaxed leading; charts and provenance sit inline.
 
 ### Provenance line (signature)
-Every answer that shows data carries its source, resolved place and period in one mono line (data type, muted ink). This is the visual form of "économies vérifiables".
+Every chart ends with one short mono line naming its source: "Données Open-Meteo" (data type, muted ink). Place and period are not repeated there: the title and the axes already carry them, and the resolved place is named in the answer text (D40). This is the visual form of "économies vérifiables".
 
 ### Weather chart (next component; rules fixed ahead of the build)
 - Container: card on `cream-card`, 8px radius, `shadow-soft`, provenance line beneath.
@@ -237,7 +237,7 @@ Every answer that shows data carries its source, resolved place and period in on
 - **Temperature over several days is a min–max band** (one band per day, the mean as a line with dots), not an hourly zigzag; the hourly line is for "heure par heure" questions.
 - **Before / after**: two periods are overlaid day by day (same weekday under the same tick), with three figures on top (avant, après, écart), the gap between the lines shaded at ink 7%, and a tooltip giving both values and their difference.
 - **Mobile** (container under 480px): every other X tick, short axis titles ("°C"), legend and figures stacked, tooltip on tap, plot 220px tall.
-- **Accessible chart**: focusable, arrow keys move between points with the tooltip following, visible focus ring; an aria-label built from the summary; "Voir les données" unfolds the values table.
+- **Accessible chart**: focusable, arrow keys move between points with the tooltip following, visible focus ring; an aria-label built from the summary.
 - **The Readable Scale Rule.** Every chart draws its axes and their scales: an axis line on X and on each Y, tick marks with round values (every 2 °C, every 2 mm…), one major tick per day and a minor tick every 6 h on hourly series. Each axis has a title with its unit ("Température (°C)", "Pluie (mm / jour)"); an hourly X title names the time zone. With two Y axes, the right axis line, ticks and title take the colour of its series. The past / forecast switch is named on the plot ("← passé | prévision →"), not only in the legend.
 
 ## Do's and Don'ts

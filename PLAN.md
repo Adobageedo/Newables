@@ -162,7 +162,7 @@ Navigateur (assistant-ui)
      }[],                                                              // 1 à 10 séries
      forecastFrom?: string,                                            // début de la prévision (D28)
      periods?: { label: string, start: string, end: string, mean: number }[], // 2 en comparaison : chiffres avant / après / écart
-     caption?: string,                                                 // sources et lieux résolus
+     caption?: string,                                                 // « Données Open-Meteo » (D40)
    }
    ```
 2. `lib/chart/build.ts` (pur, testé) : `buildChartSpec(request, data)` transforme les données récupérées en `ChartSpec` :
@@ -232,7 +232,7 @@ Navigateur (assistant-ui)
    - **Bande min–max** (`range`, D32) : aire entre min et max par jour, moyenne en trait avec points ; la partie prévision est hachurée.
    - **Comparaison de périodes** (D31) : trois chiffres en tête (avant, après, écart), périodes superposées jour par jour, écart ombré entre les courbes, infobulle à deux valeurs et leur différence.
    - **Mobile** (D33), selon la largeur du conteneur (< 480 px) : un repère sur deux en X, titres d'axes courts (« °C », « mm »), légende et chiffres empilés, infobulle au toucher, graphique de 220 px de haut.
-   - **Accessibilité** (D34) : `role="img"` et `aria-label` tirés du résumé (lieu, période, min et max) ; graphique focalisable, flèches gauche et droite pour parcourir les points, infobulle qui suit le focus, anneau de focus visible ; bouton « Voir les données » qui déplie le tableau des valeurs (lisible au lecteur d'écran, avec un bouton copier).
+   - **Accessibilité** (D34) : `role="img"` et `aria-label` tirés du résumé (lieu, période, min et max) ; graphique focalisable, flèches gauche et droite pour parcourir les points, infobulle qui suit le focus, anneau de focus visible. Pas de tableau des valeurs (retiré, D40).
    - **Axes et échelles toujours visibles** (D30) : ligne d'axe et graduations sur X et sur chaque Y, valeurs rondes, un repère par jour et toutes les 6 h en horaire ; titre d'axe avec unité (et fuseau en horaire) ; axe droit à la couleur de sa série ; bascule passé / prévision nommée sur le graphique. Le `ChartSpec` porte donc les titres d'axes.
 2. Dans `MessagePrimitive.Parts`, brancher la partie `data-chart` sur `WeatherChart`. Le composant est chargé avec `next/dynamic` et `ssr: false`, et un squelette de hauteur fixe s'affiche pendant le chargement.
 3. UI de l'outil `show_weather_chart` (`components/weather/weather-tool-ui.tsx`) :

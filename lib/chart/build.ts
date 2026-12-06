@@ -105,16 +105,27 @@ function relativeX(
   return `J${day + 1} ${time.slice(11, 13)} h`;
 }
 
+const AGGREGATE_LABELS = {
+  mean: "moyenne",
+  min: "minimum",
+  max: "maximum",
+  sum: "cumul",
+} as const;
+
 function axisTitle(
   variable: WeatherVariable,
   granularity: "hourly" | "daily",
+  aggregate: ChartRequest["aggregate"],
 ): string {
   const info = VARIABLES[variable];
+  // Rain is per hour or per day, except a sum over the whole period.
   const unit =
-    info.unit === "mm"
+    info.unit === "mm" && aggregate !== "sum"
       ? `mm / ${granularity === "daily" ? "jour" : "h"}`
       : info.unit;
-  return `${info.axisLabel} (${unit})`;
+  return aggregate === "none"
+    ? `${info.axisLabel} (${unit})`
+    : `${info.axisLabel} (${unit}, ${AGGREGATE_LABELS[aggregate]})`;
 }
 
 /**
@@ -135,7 +146,7 @@ export function buildChartSpec(input: ChartInput): {
     const variable = request.variables.find((v) => VARIABLES[v].unit === unit)!;
     return {
       id: i === 0 ? ("left" as const) : ("right" as const),
-      label: axisTitle(variable, granularity),
+      label: axisTitle(variable, granularity, request.aggregate),
       unit,
     };
   });
@@ -170,13 +181,7 @@ export function buildChartSpec(input: ChartInput): {
         points,
       };
     });
-    const labels = {
-      mean: "moyenne",
-      min: "minimum",
-      max: "maximum",
-      sum: "cumul",
-    };
-    notes.push(`${labels[aggregate]} sur la période`);
+    notes.push(`${AGGREGATE_LABELS[aggregate]} sur la période`);
   } else if (request.periods.length === 2) {
     // Before / after: both periods on the same "J1…Jn" axis (D31).
     const hourly = granularity === "hourly";
@@ -278,21 +283,15 @@ export function buildChartSpec(input: ChartInput): {
   }
   series = series.map((s) => ({ ...s, points: downsample(s.points) }));
 
-  const period = request.periods
-    .map((p) => formatPeriod(p.startDate, p.endDate))
-    .join(" et ");
   const spec: ChartSpec = {
     title: request.chart.title,
     xAxis,
     yAxes,
     series,
     periods,
-    caption: [
-      places.map((p) => p.label).join(" · "),
-      period,
-      SOURCE,
-      ...notes,
-    ].join(" · "),
+    // Place and period are already in the title and on the axes: the
+    // caption only names the source. Notes go to the model (summary).
+    caption: "Données Open-Meteo",
   };
 
   const summary: ChartSummary = {

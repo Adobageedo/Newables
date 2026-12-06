@@ -77,7 +77,7 @@ describe("buildChartSpec", () => {
       name: "Lyon",
       forecastFrom: "2026-12-06",
     });
-    expect(spec.caption).toContain("Open-Meteo Forecast");
+    expect(spec.caption).toBe("Données Open-Meteo");
     expect(summary.series[0]).toMatchObject({
       min: 1,
       minAt: "2026-12-07",
@@ -149,6 +149,7 @@ describe("buildChartSpec", () => {
       now: [now, now],
     });
     expect(spec.xAxis.kind).toBe("category");
+    expect(spec.yAxes[0].label).toBe("Température (°C, moyenne)");
     expect(spec.series[0].points.map((p) => [p.x, p.y])).toEqual([
       ["Paris", 5],
       ["Lyon", 1],
@@ -189,11 +190,12 @@ describe("buildChartSpec", () => {
   });
 
   it("drops missing data and says where it starts", () => {
-    const { spec } = build({
+    const { spec, summary } = build({
       request: request({}),
       data: [[daily({ temperature_2m_mean: [null, null, 2, 1] })]],
     });
-    expect(spec.caption).toContain("pas de données avant le 6 déc. 2026");
+    expect(spec.series[0].points).toHaveLength(4);
+    expect(summary.notes).toContain("pas de données avant le 6 déc. 2026");
   });
 
   it("throws NO_DATA when every value is missing", () => {
@@ -203,5 +205,27 @@ describe("buildChartSpec", () => {
         data: [[daily({ temperature_2m_mean: [null, null, null, null] })]],
       }),
     ).toThrow(expect.objectContaining({ code: "NO_DATA" }));
+  });
+});
+
+describe("axis title of a sum", () => {
+  it("is a total, not a rate per hour", () => {
+    const { spec } = build({
+      request: request({
+        locations: [{ name: "Lyon" }, { name: "Paris" }],
+        granularity: "hourly",
+        variables: ["precipitation"],
+        aggregate: "sum",
+        chart: { type: "bar", title: "Cumul de pluie" },
+      }),
+      granularity: "hourly",
+      places: [lyon, paris],
+      data: [
+        [daily({ precipitation: [1, 0, 2, 0] })],
+        [daily({ precipitation: [0, 0, 1, 0] })],
+      ],
+      now: [now, now],
+    });
+    expect(spec.yAxes[0].label).toBe("Pluie (mm, cumul)");
   });
 });

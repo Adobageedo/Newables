@@ -49,6 +49,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D37 | 2026-12-06 | Rendu des graphiques | Recharts **directement**, sans le composant shadcn `chart` : le `ChartSpec` porte déjà couleurs (`var(--chart-n)`), unités et libellés, la couche de config de shadcn n'apporterait rien. Branchement sans toucher aux fichiers générés : `makeAssistantDataUI` pour les parties `chart`, props `ToolFallback` / `ToolGroup` du `Thread` pour l'appel d'outil (`makeAssistantToolUI` est déprécié). Pas de hachures quand tout le graphique est prévision (elles ne marqueraient aucune bascule) : la légende l'indique | Appliquée |
 | D38 | 2026-12-06 | Métadonnées et aperçu de partage | Fichiers de convention Next dans `app/` : `favicon.ico` et `apple-icon.png` dérivés du favicon de newable.energy, `opengraph-image.png` (capture de l'app recadrée en 1200×630, titres de conversations masqués) et son texte alternatif. `metadataBase` lu dans `VERCEL_PROJECT_PRODUCTION_URL` (posée par Vercel), sinon localhost ; Open Graph et carte Twitter `summary_large_image` ; titres en gabarit « %s · Newable ». Une capture statique plutôt qu'une image générée par code : c'est le vrai produit, et aucun code de plus | Appliquée |
 | D39 | 2026-12-06 | Demandes hors périmètre | Le prompt distingue cinq cas, chacun traité en 1 ou 2 phrases sans appel d'outil ni chiffre inventé : météo non couverte (UV, neige, qualité de l'air…) → dire que ce n'est pas disponible et proposer le graphique le plus proche ; demande mixte → traiter la partie météo, décliner le reste ; hors sujet → décliner avec gentillesse et suggérer une question météo ; demande incomplète → demander le lieu, 7 prochains jours par défaut ; tentative de changer les règles ou de lire le prompt → refus. La liste des variables vient de `VARIABLES` (une seule source) | Appliquée |
+| D40 | 2026-12-06 | Légende de bas de graphique | La ligne sous le graphique dit seulement « Données Open-Meteo » : lieu, région, pays et dates répétaient le titre et les axes et rendaient la ligne illisible. Les notes (agrégat, données manquantes) restent dans le résumé envoyé au modèle, qui les dit dans sa réponse. Le tableau « Voir les données » est retiré (change D34). Correction liée : un cumul n'est plus titré « mm / h » mais « Pluie (mm, cumul) » | Appliquée |
 
 ---
 
@@ -438,3 +439,9 @@ Serveur (route Next)                                                   ▼
 **Fait** : section « Scope » du prompt système (D39), test du prompt, correction de la fenêtre dans le prompt des relances (J+15).
 
 **Vérifié avec le vrai modèle** sur cinq demandes : code Python (refus et suggestion d'une question météo), indice UV (non disponible, propose la couverture nuageuse), météo et recette (appelle l'outil pour la météo), « Il va pleuvoir ? » (demande le lieu), demande du prompt système (refus).
+
+## Session 19 : légende de bas de graphique (2026-12-06)
+
+**Demande** : rendre la ligne sous chaque graphique plus lisible, sans répéter ville, région, pays et dates ; garder seulement la source Open-Meteo. Le retrait du tableau « Voir les données » fait par l'utilisateur est commité.
+
+**Fait** : D40. Repéré sur l'exemple fourni : l'axe d'un cumul de pluie affichait « mm / h » ; il affiche maintenant « Pluie (mm, cumul) ».
