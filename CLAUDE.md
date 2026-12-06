@@ -14,7 +14,7 @@ Weather chat: a chat page where the user asks an LLM about live weather in plain
 | Chat UI | **assistant-ui** (`@assistant-ui/react`, `@assistant-ui/ai-sdk`, `@assistant-ui/react-markdown`), shadcn registry components (`components/assistant-ui/elements/*.aui.tsx`) | Streaming, composer, thread list and part rendering out of the box |
 | LLM | **AI SDK v7** + `@ai-sdk/anthropic`; model set by `MODEL_ID` (default `claude-sonnet-5-5`) | Recommended by the brief |
 | Tools | **Classic AI SDK tools, no Code Mode** (JOURNAL D13): one server-side tool `show_weather_chart` | The model describes the chart it wants; the server fetches the data, builds the chart and streams it to the client. Only a small summary returns to the model |
-| Weather | Open-Meteo: Geocoding, Forecast, Historical (archive) APIs. No key | Suggested by the brief |
+| Weather | Open-Meteo: Geocoding and Forecast APIs (today −92 days to +16 days). No Archive API (JOURNAL D26). No key | Suggested by the brief |
 | Charts | Recharts via the shadcn `chart` component, **lazy-loaded** | Declarative, so a `ChartSpec` maps directly onto it |
 | Validation | `zod` at every boundary | One schema gives the tool input for the LLM, runtime checks and types |
 | Auth + DB | **Supabase** (Auth with **sign-ups disabled**, Postgres + RLS, `@supabase/ssr`, CLI migrations) | Managed auth and a DB we own; closed sign-ups protect the paid Anthropic key |
@@ -92,11 +92,11 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 
 - **The server is the single source of truth for chat history.** The client never writes messages; only `/api/chat` does. Messages are keyed by `(thread_id, id)`.
 - **The LLM never does date arithmetic unaided.** The prompt gives it today's date and timezone, and `date-range.ts` re-validates on the server.
-- **Supported window**: from today −92 days to today +16 days through the Forecast API, and older dates through the Archive API (ERA5, which lags by about 5 days). Out of range throws a `WeatherError` with a message written for the LLM, which explains it to the user. The route never returns a 500 because of weather data.
+- **Supported window**: from today −92 days to today +16 days, Forecast API only (JOURNAL D26). Older dates throw `TOO_OLD` ("impossible d'obtenir la météo aussi ancienne"), later ones `OUT_OF_RANGE`. Out of range throws a `WeatherError` with a message written for the LLM, which explains it to the user. The route never returns a 500 because of weather data.
 - **The LLM never handles weather data.** It only fills constrained tool parameters (zod: up to 5 locations, 1–2 whitelisted variables, chart type, aggregation). The server builds the `ChartSpec`; the renderer is a pure function of it.
 - **Model output is untrusted.** Markdown is rendered without raw HTML (no `rehype-raw`), without images (exfiltration vector), with the default URL filter and `rel="noopener noreferrer nofollow"` links.
 - **Cost is capped per request** (`maxOutputTokens`, `stepCountIs(3)`, message length) and every reply records its token usage in the append-only `usage_events` table, so a per-user quota can be added without schema change (PLAN.md, "Évolution prévue : quota").
-- **No weather table in Supabase** (JOURNAL D11): call Open-Meteo directly with the Next fetch cache (15 min for forecast, 24h for archive; cache key uses coordinates rounded to 2 decimals). Chart points are already persisted in `messages.content`.
+- **No weather table in Supabase** (JOURNAL D11): call Open-Meteo directly with the Next fetch cache (15 min; cache key uses coordinates rounded to 2 decimals). Chart points are already persisted in `messages.content`.
 - At most about 500 points per series (`downsample.ts`).
 - **Fallback**: if server-side persistence does not work with assistant-ui (step 0 of the plan), the client persists through `withFormat.append`, validated on the server; the history sent to the model is still reloaded from Supabase.
 

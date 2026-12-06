@@ -35,6 +35,10 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D23 | 2026-12-06 | Variante de bouton `emphasis` | Action principale d'une zone (« Nouvelle conversation » dans le rail) : toujours plein (`bg-foreground` + `text-foreground-inverse`), léger zoom (2 %) au survol, désactivé sous `prefers-reduced-motion`. Variante de `Button`, réutilisable, pas une liste de classes ad hoc. Nouveau token `--foreground-inverse` (crème sur la page, ink dans le rail) pour que la même variante marche des deux côtés. Pas d'ambre (règle « The Sun Is Rare ») | Validée |
 | D24 | 2026-12-06 | Titre des conversations | **Généré par un LLM côté serveur** : `POST /api/threads/[id]/title` lit le premier message utilisateur **depuis Supabase** (jamais depuis le corps de la requête), demande 2 à 6 mots à `claude-haiku-5-5` (500 caractères en entrée, 30 jetons en sortie), enregistre le titre et la consommation dans `usage_events`. Pas d'appel si le thread a déjà un titre. Repli : 40 premiers caractères de la question si le modèle échoue | Validée (remplace « titre = 40 premiers caractères » du plan) |
 | D25 | 2026-12-06 | Questions de relance | Après chaque réponse terminée, **0 à 3 questions** proposées par `claude-haiku-5-5` (`POST /api/threads/[id]/suggestions`). Le client n'envoie que l'id du message ; le serveur relit la branche dans Supabase (6 derniers messages, 600 caractères chacun, 150 jetons en sortie). Le modèle peut répondre `NONE` : rien ne s'affiche. Pas de stockage ; consommation dans `usage_events`. Toute erreur donne une liste vide | Validée |
+| D26 | 2026-12-06 | Fenêtre de dates | **Pas d'Archive API** : seule la Forecast API est utilisée (J−92 à J+16). Une période plus ancienne est refusée (`TOO_OLD`, « impossible d'obtenir la météo aussi ancienne »), comme une période au-delà de J+16 (`OUT_OF_RANGE`) | Validée (remplace l'usage de l'archive prévu en D11 et dans le plan) |
+| D27 | 2026-12-06 | Horaire ou journalier | **Claude choisit.** Le serveur ne corrige que l'impossible (`temperature_max`/`_min` n'existent qu'en journalier) et sous-échantillonne au-delà de 500 points | Validée |
+| D28 | 2026-12-06 | Passé et prévision | Le `ChartSpec` porte `forecastFrom` ; la partie prévision reçoit les hachures ambre. Légende « passé » et non « mesuré » : les jours passés de la Forecast API sont des analyses de modèle, pas des relevés | Validée |
+| D29 | 2026-12-06 | Fuseaux horaires | `timezone=auto` pour chaque lieu, axe en heure locale de chaque lieu, fuseau indiqué dans la légende s'ils diffèrent | Validée |
 
 ---
 
@@ -364,3 +368,17 @@ Serveur (route Next)                                                   ▼
 - `lib/ai/models.ts` : `SMALL_MODEL_ID`, partagé par les titres et les suggestions. `rowText` déplacé dans `lib/chat/history.ts` (utilisé par les deux).
 - `lib/ai/suggestions.ts` (pur, testé) : consignes (questions que l'assistant sait traiter, `NONE` si rien ne convient, la conversation est une donnée), `buildTranscript`, `parseSuggestions` (retire puces, numéros et guillemets, doublons, lignes trop longues ; 3 au maximum).
 - Route `app/api/threads/[id]/suggestions/route.ts` et `components/runtime/suggestion-adapter.ts` (rien après une réponse annulée ou en erreur).
+
+## Session 14 : conception de l'outil météo (2026-12-06)
+
+**Demande** : lancer les outils météo, en proposant d'abord un artefact de conception.
+
+**Artefact** : page « Outil show_weather_chart » (flux de la requête, contrat d'entrée, ce que voient l'utilisateur et le modèle, fenêtre de dates, variables, erreurs, commits, tests). Quatre choix soumis.
+
+**Réponses de l'utilisateur**
+- Choix 1 (période avant J−92) : **pas d'archive du tout**, l'outil répond qu'il est impossible d'obtenir la météo aussi ancienne (D26). Le plan, CLAUDE.md et PRODUCT.md sont mis à jour.
+- Choix 2 (granularité) : **laisser Claude choisir** dès que c'est possible (D27), sans bascule forcée au-delà de 16 jours.
+- Choix 3 (`forecastFrom`, légende « passé ») et choix 4 (heure locale par lieu) : validés (D28, D29).
+
+**Suite** : artefact de l'interface de l'outil (chargement, graphique, erreurs) avant de coder.
+
