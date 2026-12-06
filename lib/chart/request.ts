@@ -60,6 +60,12 @@ export const chartRequestSchema = z
     if (new Set(request.variables).size !== request.variables.length) {
       issue("variables must be different");
     }
+    if (
+      request.aggregate === "sum" &&
+      request.variables.some((v) => !VARIABLES[v].cumulative)
+    ) {
+      issue("aggregate sum is for precipitation only");
+    }
     if (request.periods.length === 2) {
       if (request.locations.length !== 1) {
         issue("comparing two periods works for one place only");

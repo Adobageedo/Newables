@@ -40,7 +40,7 @@ export function buildSystemPrompt(
     "- Choose the granularity: hourly for one to three days, daily beyond.",
     "- Temperature over several days: chart type range (daily min–max band with the mean).",
     "- Compare two periods (before / after, this week vs last week): two periods of the same length, one place, aggregate none.",
-    "- Rank places (warmest, rainiest): aggregate mean, max, min or sum, chart type bar.",
+    "- Rank places (warmest, rainiest): aggregate mean, max or min, or sum for precipitation only, chart type bar.",
     "- Pass countryCode when the country is known, to avoid homonyms.",
     "",
     "After the chart: 1 to 3 sentences that use the figures of the summary (min, max, mean, dates). Do not describe the chart or repeat the data as a table.",

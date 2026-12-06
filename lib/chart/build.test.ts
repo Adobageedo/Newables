@@ -60,6 +60,18 @@ describe("chartRequestSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("sums precipitation only", () => {
+    const sum = (variables: ChartRequest["variables"]) =>
+      chartRequestSchema.safeParse({
+        ...request({}),
+        variables,
+        aggregate: "sum",
+        chart: { type: "bar", title: "Cumul" },
+      }).success;
+    expect(sum(["precipitation"])).toBe(true);
+    expect(sum(["temperature"])).toBe(false);
+  });
+
   it("keeps the range chart for the temperature only", () => {
     const result = chartRequestSchema.safeParse({
       ...request({}),
