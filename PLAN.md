@@ -256,9 +256,9 @@ Navigateur (assistant-ui)
 **Objectif** : seuls les utilisateurs connectés, et autorisés, accèdent au chat.
 
 **Tâches**
-1. Projet Supabase Cloud, `supabase init` et `supabase link`. Variables d'environnement : `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` (ou la clé publishable). **Jamais** la clé `service_role` dans l'app.
+1. Projet Supabase Cloud, `supabase init` et `supabase link`. Variables d'environnement : `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. **Jamais** la clé `service_role` dans l'app.
 2. **Inscriptions fermées** (Auth → *Allow new users to sign up* désactivé). Le compte de démo est créé à la main dans le dashboard. La clé Anthropic est payante : sans cela, n'importe qui pourrait créer un compte et la consommer.
-3. `@supabase/ssr` : `lib/supabase/client.ts`, `lib/supabase/server.ts`, et le rafraîchissement de session (`middleware.ts` ou `proxy.ts` selon la version de Next).
+3. `@supabase/ssr` : `lib/supabase/server.ts` et le rafraîchissement de session dans `proxy.ts` (Next 16). Connexion et déconnexion en Server Actions, donc pas de client navigateur (JOURNAL D22).
 4. Page `/login` en email et mot de passe (pas de formulaire d'inscription). Page `/` protégée, avec redirection vers `/login`. Bouton de déconnexion.
 5. `/api/chat` : `supabase.auth.getUser()` (ou `getClaims()` selon la doc à jour), et `401` sans utilisateur.
 

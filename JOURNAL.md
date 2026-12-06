@@ -26,8 +26,10 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D16 | 2026-12-06 | Rendu markdown | Pas de HTML brut (`rehype-raw` interdit), images désactivées, filtre d'URL par défaut, liens `noopener noreferrer nofollow` | Validée |
 | D17 | 2026-12-06 | Coût et quota | v1 : inscriptions fermées + compte de démo, plafonds par requête, consommation enregistrée dans `usage_events` (ajout seul). Quota par utilisateur prévu plus tard, sans changement de schéma | Validée |
 | D18 | 2026-12-06 | Branches | L'édition et la régénération créent des **branches** (pas d'historique linéaire) : le client envoie `parentId`, le serveur reconstruit la branche en remontant `parent_id` (`branchUpTo`) après avoir vérifié que le parent appartient au thread | Validée (remplace « historique linéaire v1 » de D14) |
-| D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | Provisoire |
+| D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | **Remplacée par D21** |
 | D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | Validée |
+| D21 | 2026-12-06 | Accès à Supabase | **supabase-js (`@supabase/ssr`) avec la session de l'utilisateur, pas Prisma.** Repo `createChatRepo(supabase)` créé à chaque requête, la RLS fait le contrôle d'accès. Clé *publishable* (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), jamais `service_role` | Validée |
+| D22 | 2026-12-06 | Connexion | Connexion et déconnexion en **Server Actions** (client serveur, cookies), `proxy.ts` (ex-middleware de Next 16) rafraîchit la session avec `getClaims()` et redirige vers `/login`. Pas de client Supabase dans le navigateur | Validée |
 | D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
 | D22 | 2026-12-06 | Organisation des styles | Une seule source de valeurs : `app/styles/tokens.css`. `app/globals.css` ne fait que le branchement (`var(--…)` vers les utilitaires Tailwind, utilitaire sémantique `text-data`, styles de base), les polices sont dans `app/fonts.ts` et la palette des graphiques côté TS dans `lib/chart/palette.ts` (références `var(--chart-n)`). Un test échoue si une couleur brute apparaît ailleurs | Validée |
 
@@ -304,3 +306,19 @@ Serveur (route Next)                                                   ▼
 
 **Écarté** : un fichier TS de tokens générant le CSS (outil de build en plus pour un gain nul ici), ou des CSS modules par composant (contraire au modèle shadcn/Tailwind du projet).
 
+## Session 10 : branchement de Supabase (2026-12-06)
+
+**Demande** : « connecte Supabase au projet en utilisant Prisma », et dire ce qu'il faut dans l'env.
+
+**Discussion sur Prisma** : Prisma se connecte à Postgres en direct (`DATABASE_URL`) avec le rôle `postgres`, qui **contourne la RLS**. On perdait donc l'invariant « RLS sur chaque table, session de l'utilisateur, aucune clé à privilèges ». Il aurait fallu filtrer `user_id` à la main dans chaque requête, ou ouvrir une transaction par requête avec `set local role authenticated` et les claims JWT. Trois options ont été présentées : Prisma avec filtrage dans le code, Prisma avec RLS par transaction, ou rester sur supabase-js. **Choix : rester sur supabase-js (D21).** C'est le plus simple à défendre : une fuite entre utilisateurs exigerait une erreur dans les policies SQL, pas un simple oubli de `where` dans le code.
+
+**Fait (étapes 5 et 6 du plan, partie serveur)**
+- `supabase init` : dans `config.toml`, inscriptions fermées (`enable_signup = false`) et `site_url` sur `localhost:3000`.
+- Migration `supabase/migrations/20261206000000_chat.sql` : `threads`, `messages`, `usage_events`, index, trigger `touch_thread` (met à jour `updated_at` à chaque message), RLS et policies réservées au rôle `authenticated`, avec `(select auth.uid())` pour que Postgres ne l'évalue qu'une fois par requête.
+- `lib/supabase/server.ts` (client lié aux cookies, `getUserId` via `getClaims()`), `lib/supabase/env.ts`, `lib/supabase/types.ts`. Ce dernier est généré par `supabase gen types` depuis le projet lié (`content` y est `NonNullable<Json>`, d'où le cast dans le repo).
+- `lib/chat/repo.ts` : `createChatRepo(supabase)` remplace le stockage en mémoire (D19). Nouvelle méthode `recordUsage`, appelée dans `onEnd` avec `result.totalUsage`. `lib/chat/session.ts` : `getUserRepo()`, qui renvoie `null` sans session (la route répond alors `401`).
+- Toutes les routes API : `401` sans session ; un thread d'un autre utilisateur est invisible sous RLS, donc `404`.
+- `proxy.ts`, `/login` (Server Action + `useActionState`), bouton « Se déconnecter » dans le pied du rail.
+- `lib/chat/repo.test.ts` : mapping des lignes, upsert sur `(thread_id, id)`, suppression sans ligne touchée, erreurs remontées.
+
+**Reste à faire** : vérifier que le compte de démo existe et que les inscriptions sont fermées dans le dashboard, puis lancer les tests manuels et `scripts/rls-check.ts` de l'étape 6.

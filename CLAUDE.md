@@ -63,9 +63,11 @@ lib/
   chart/build.ts              # buildChartSpec: weather data -> ChartSpec (pure)
   weather/                    # geocode, date-range, variables, open-meteo, stats, downsample, errors (server-only)
   chat/types.ts               # ChatRepo interface, ThreadRow, MessageRow
-  chat/repo.ts                # ChatRepo implementation (in-memory for now, Supabase at PLAN step 6)
+  chat/repo.ts                # createChatRepo(supabase): ChatRepo on Supabase, under the user's RLS
+  chat/session.ts             # getUserRepo(): repo of the signed-in user, or null (401)
   chat/history.ts             # branchUpTo (rebuild one branch from parent_id), UIMessage <-> row ("ai-sdk/v6")
-  supabase/                   # client.ts, server.ts, types.ts (generated)
+  supabase/                   # server.ts (cookie-bound client, getUserId via getClaims), env.ts, types.ts (generated)
+proxy.ts                      # refreshes the Supabase session, redirects to /login (Next 16 "middleware")
 supabase/migrations/          # SQL migrations (threads, messages, usage_events, RLS policies)
 ```
 
@@ -110,7 +112,7 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 ANTHROPIC_API_KEY=
 MODEL_ID=claude-sonnet-5-5
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
 
 Never commit `.env*` (only `.env.example`).
