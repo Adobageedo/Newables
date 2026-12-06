@@ -22,8 +22,8 @@ Plan d'exécution pour l'agent IA qui développe. Les règles de code sont dans 
 | UI chat | assistant-ui (`@assistant-ui/react`, `@assistant-ui/react-ai-sdk`, `@assistant-ui/react-markdown`) + shadcn/ui + Tailwind |
 | LLM | AI SDK v7 + `@ai-sdk/anthropic`, modèle choisi par `MODEL_ID` (`claude-sonnet-5-5` par défaut) |
 | Outils | **Outils classiques de l'AI SDK** (pas de Code Mode, voir D13) : un outil principal `show_weather_chart`, exécuté sur le serveur |
-| Données météo | Open-Meteo : Geocoding API et Forecast API (J−92 à J+16). Pas d'Archive API (D26). Pas de clé |
-| Graphiques | Recharts via le composant shadcn `chart`, chargé à la demande (`next/dynamic`) |
+| Données météo | Open-Meteo : Geocoding API et Forecast API (J−92 à J+15, D35). Pas d'Archive API (D26). Pas de clé |
+| Graphiques | Recharts directement (D37), chargé à la demande (`next/dynamic`) |
 | Validation | zod |
 | Auth + BDD | **Supabase** : Auth (email/mot de passe, **inscriptions fermées**), Postgres avec RLS, `@supabase/ssr`, Supabase CLI pour les migrations et les types |
 | Runtime assistant-ui | `useRemoteThreadListRuntime` + notre `RemoteThreadListAdapter` (threads) + notre `ThreadHistoryAdapter` (`withFormat`, **lecture seule**), avec `useChatRuntime` comme runtime de chaque thread. **Les messages sont écrits par le serveur** (D14) |
@@ -114,7 +114,7 @@ Navigateur (assistant-ui)
 **Tâches** (dans `lib/weather/`, avec `import "server-only"` sur les fichiers qui font du réseau)
 1. `geocode.ts` : `geocode({ name, countryCode? })` appelle l'API Geocoding (`count=1`) et renvoie `{ lat, lon, timezone, label }`. Si rien n'est trouvé, elle lance `WeatherError("LOCATION_NOT_FOUND", message)`.
 2. `date-range.ts` : `checkRange(start, end, today)` valide la plage pour la Forecast API, ou lance `WeatherError` (D26 : pas d'Archive API).
-   - `end > today + 16 j` : `OUT_OF_RANGE`, avec la fenêtre supportée **dans le message**.
+   - `end > today + 15 j` : `OUT_OF_RANGE`, avec la fenêtre supportée **dans le message**.
    - `start < today − 92 j` : `TOO_OLD`, message « impossible d'obtenir la météo aussi ancienne », avec la date la plus ancienne disponible.
    - `start > end` : `INVALID_RANGE`.
    - « aujourd'hui » est la date locale du premier lieu.
@@ -129,7 +129,7 @@ Navigateur (assistant-ui)
 7. `errors.ts` : `WeatherError` avec `code` et un `message` rédigé pour être lu par le LLM.
 
 **Tests** (Vitest, `fetch` mocké avec des fixtures JSON dans `lib/weather/__fixtures__/`)
-- `date-range` : aujourd'hui, J+16 (ok), J+17 (OUT_OF_RANGE), J−92 (ok), J−93 (TOO_OLD), start > end.
+- `date-range` : aujourd'hui, J+15 (ok), J+16 (OUT_OF_RANGE), J−92 (ok), J−93 (TOO_OLD), start > end.
 - `variables` : chaque variable a un nom en hourly et en daily ; une variable inconnue est refusée.
 - `open-meteo` : parsing d'une fixture, réponse invalide (UPSTREAM_ERROR).
 - `geocode` : ville trouvée, ville inconnue.
@@ -445,7 +445,7 @@ Navigateur (assistant-ui)
 - Au maximum 5 lieux et 2 variables par graphique.
 
 **Open-Meteo**
-- Prévisions jusqu'à **J+16** au maximum. Au-delà : `OUT_OF_RANGE` expliqué à l'utilisateur.
+- Prévisions jusqu'à **J+15** au maximum (16 jours, aujourd'hui compris). Au-delà : `OUT_OF_RANGE` expliqué à l'utilisateur.
 - Historique limité à **J−92** (Forecast API). Plus ancien : `TOO_OLD`, expliqué à l'utilisateur (D26).
 - Usage gratuit **non commercial**, environ 10 000 appels par jour.
 - Géocodage ambigu : premier résultat, éventuellement filtré par pays ; le **lieu résolu est affiché**.

@@ -27,7 +27,7 @@ Conversational exploration of the data that drives building energy use. The mode
 
 ## Capabilities and Constraints
 
-- Forecast up to 16 days ahead; history up to 92 days back; older periods are refused with an explanation. Out-of-range requests are explained, never silently wrong.
+- Forecast for 16 days counting today (up to today +15); history up to 92 days back; older periods are refused with an explanation. Out-of-range requests are explained, never silently wrong.
 - One server tool (`show_weather_chart`); attachments limited to images and PDF.
 - Stack and architecture: see CLAUDE.md. Supabase auth and persistence are planned, not done yet.
 

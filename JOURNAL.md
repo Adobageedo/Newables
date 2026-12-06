@@ -40,10 +40,13 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D28 | 2026-12-06 | Passé et prévision | Le `ChartSpec` porte `forecastFrom` ; la partie prévision reçoit les hachures ambre. Légende « passé » et non « mesuré » : les jours passés de la Forecast API sont des analyses de modèle, pas des relevés | Validée |
 | D29 | 2026-12-06 | Fuseaux horaires | `timezone=auto` pour chaque lieu, axe en heure locale de chaque lieu, fuseau indiqué dans la légende s'ils diffèrent | Validée |
 | D30 | 2026-12-06 | Axes et échelles | Chaque graphique trace ses axes et leurs échelles : lignes d'axe, graduations aux valeurs rondes, repère par jour (et toutes les 6 h en horaire), titre d'axe avec unité et fuseau, axe droit à la couleur de sa série, bascule passé / prévision écrite sur le graphique. Règle « Readable Scale » dans DESIGN.md | Validée |
-| D31 | 2026-12-06 | Comparaison de périodes | L'outil prend `periods` : 1 ou 2 plages **de même durée** (dans J−92 à J+16) au lieu d'une plage unique. Le serveur aligne les deux par rang de jour et calcule les moyennes et l'écart. Rendu : trois chiffres avant / après / écart, courbes superposées, écart ombré | Validée (recommandation acceptée) |
+| D31 | 2026-12-06 | Comparaison de périodes | L'outil prend `periods` : 1 ou 2 plages **de même durée** (dans J−92 à J+15) au lieu d'une plage unique. Le serveur aligne les deux par rang de jour et calcule les moyennes et l'écart. Rendu : trois chiffres avant / après / écart, courbes superposées, écart ombré | Validée (recommandation acceptée) |
 | D32 | 2026-12-06 | Bande min–max | Nouveau type `range` : pour la température sur plusieurs jours, une bande min–max par jour avec la moyenne en trait (forme des bulletins météo), au lieu d'une courbe horaire en zigzag. Température seule, journalier. Claude garde `line` horaire pour « heure par heure » | Validée |
 | D33 | 2026-12-06 | Mobile | Sous 480 px de large (taille du conteneur) : un repère sur deux en X, titres d'axes courts, légende et chiffres empilés, infobulle au toucher, graphique de 220 px | Validée |
 | D34 | 2026-12-06 | Accessibilité des graphiques | `aria-label` tiré du résumé, navigation au clavier entre les points (infobulle qui suit, anneau de focus), bouton « Voir les données » qui déplie le tableau des valeurs | Validée |
+| D35 | 2026-12-06 | Fenêtre réelle d'Open-Meteo | Vérifié sur l'API : la Forecast API accepte jusqu'à **J+15** (16 jours, aujourd'hui compris) et non J+16. Les valeurs passées peuvent être nulles avant environ J−69 selon le lieu : le serveur retire les séries vides, ajoute « pas de données avant le … » à la légende, et renvoie `NO_DATA` si rien ne reste | Appliquée |
+| D36 | 2026-12-06 | Route et erreurs de l'outil | `streamText` tourne dans `createUIMessageStream` pour que l'outil écrive la partie `data-chart` dans le flux ; `consumeSseStream` garde `onEnd` actif si l'onglet se ferme. `redactToolErrors: false` : toute erreur de l'outil est d'abord convertie en `WeatherError` au message sûr (« CODE: message »), que le modèle explique et que l'UI titre selon le code | Appliquée |
+| D37 | 2026-12-06 | Rendu des graphiques | Recharts **directement**, sans le composant shadcn `chart` : le `ChartSpec` porte déjà couleurs (`var(--chart-n)`), unités et libellés, la couche de config de shadcn n'apporterait rien. Branchement sans toucher aux fichiers générés : `makeAssistantDataUI` pour les parties `chart`, props `ToolFallback` / `ToolGroup` du `Thread` pour l'appel d'outil (`makeAssistantToolUI` est déprécié). Pas de hachures quand tout le graphique est prévision (elles ne marqueraient aucune bascule) : la légende l'indique | Appliquée |
 
 ---
 
@@ -405,3 +408,15 @@ Serveur (route Next)                                                   ▼
 
 **Fait** : PLAN.md (contrat de l'outil, `ChartSpec`, prompt, rendu, tests), DESIGN.md (règles du graphique), CLAUDE.md (contraintes de l'outil). Planches ajoutées au canevas « UI de l'outil météo ».
 
+## Session 17 : implémentation de l'outil et des graphiques (2026-12-06)
+
+**Demande** : implémenter l'outil et la couche de données Open-Meteo.
+
+**Fait** (trois commits) :
+- couche de données (`lib/weather/*`) testée sur des réponses réelles enregistrées ;
+- outil `show_weather_chart` : `ChartSpec` construit côté serveur (ligne, barres, bande min–max, comparaison, classement), résumé court pour le modèle, prompt avec la fenêtre et les règles, route passée à `createUIMessageStream` (D36) ;
+- interface : graphique Recharts chargé à la demande, état de chargement, encadré d'erreur titré, tableau « Voir les données », mode compact, navigation clavier (D37).
+
+**Constats** : la fenêtre réelle s'arrête à J+15 (D35). Le validateur de palette (skill dataviz) passe la séparation daltonisme et vision normale, mais signale une palette peu saturée et un contraste faible de l'ambre et de l'olive sur fond clair : compensé par la légende et le tableau, la palette de marque est gardée. Les deux axes Y vont contre la règle « un seul axe » du skill : choix assumé (D30, température et pluie).
+
+**Vérifié** : typecheck, lint, 62 tests, build ; rendu vérifié dans le navigateur sur une page de prévisualisation temporaire alimentée par les fixtures (bureau et 400 px), puis supprimée. Le parcours complet avec le modèle reste à faire avec un compte connecté.
