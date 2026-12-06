@@ -1,14 +1,20 @@
 import { anthropic } from "@ai-sdk/anthropic";
 import {
+  consumeStream,
   convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
   generateId,
   stepCountIs,
   streamText,
+  toUIMessageStream,
   validateUIMessages,
+  type LanguageModelUsage,
   type UIMessage,
 } from "ai";
 import { z } from "zod";
 import { buildSystemPrompt } from "@/lib/ai/prompt";
+import { buildTools } from "@/lib/ai/tools";
 import {
   UNSUPPORTED_ATTACHMENT_MESSAGE,
   unsupportedAttachments,
@@ -93,39 +99,61 @@ export async function POST(req: Request) {
 
   await repo.saveMessage(uiMessageToRow(threadId, userMessage, parentId));
 
-  const result = streamText({
-    model: anthropic(MODEL_ID),
-    instructions: buildSystemPrompt(new Date()),
-    messages: await convertToModelMessages(messages),
-    abortSignal: req.signal,
-    maxOutputTokens: 1024,
-    stopWhen: stepCountIs(3),
-  });
+  const onError = (error: unknown) => {
+    console.error("[chat]", error);
+    return "L'assistant n'a pas pu répondre. Réessayez dans un instant.";
+  };
+  let usage: PromiseLike<LanguageModelUsage> | undefined;
 
-  // Consume the stream on the server too, so onEnd runs even if the client
-  // goes away before the end of the response.
-  void result.consumeStream();
-
-  return result.toUIMessageStreamResponse({
+  // The tool writes the chart ("data-chart" part) into this stream itself;
+  // the model's own output is merged into it.
+  const stream = createUIMessageStream({
     originalMessages: messages,
-    generateMessageId: generateId,
+    generateId,
+    execute: async ({ writer }) => {
+      writer.write({ type: "start" });
+      const result = streamText({
+        model: anthropic(MODEL_ID),
+        instructions: buildSystemPrompt(new Date()),
+        messages: await convertToModelMessages(messages),
+        tools: buildTools(writer),
+        abortSignal: req.signal,
+        maxOutputTokens: 1024,
+        stopWhen: stepCountIs(3),
+      });
+      usage = result.totalUsage;
+      writer.merge(
+        toUIMessageStream({
+          stream: result.stream,
+          sendStart: false,
+          onError,
+          // Tool errors are safe WeatherError texts (lib/ai/tools.ts): the
+          // model needs them to explain what went wrong.
+          redactToolErrors: false,
+        }),
+      );
+    },
     onEnd: async ({ responseMessage }) => {
       if (responseMessage.parts.length > 0) {
         await repo.saveMessage(
           uiMessageToRow(threadId, responseMessage, userMessage.id),
         );
       }
-      const usage = await result.totalUsage;
+      const total = await usage;
       await repo.recordUsage({
         threadId,
         model: MODEL_ID,
-        inputTokens: usage.inputTokens ?? 0,
-        outputTokens: usage.outputTokens ?? 0,
+        inputTokens: total?.inputTokens ?? 0,
+        outputTokens: total?.outputTokens ?? 0,
       });
     },
-    onError: (error) => {
-      console.error("[chat]", error);
-      return "L'assistant n'a pas pu répondre. Réessayez dans un instant.";
-    },
+    onError,
+  });
+
+  return createUIMessageStreamResponse({
+    stream,
+    // Read a copy of the stream on the server too, so onEnd runs even if the
+    // client goes away before the end of the response.
+    consumeSseStream: ({ stream }) => consumeStream({ stream }),
   });
 }
