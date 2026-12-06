@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   // Plain-text bodies: the chat UI shows them as the message error.
   if (text.length > MAX_TEXT_LENGTH) {
     return new Response(
-      `Your message is too long (max ${MAX_TEXT_LENGTH} characters).`,
+      `Votre message est trop long (${MAX_TEXT_LENGTH} caractères au maximum).`,
       { status: 413 },
     );
   }
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
     },
     onError: (error) => {
       console.error("[chat]", error);
-      return "The assistant failed to answer. Please try again.";
+      return "L'assistant n'a pas pu répondre. Réessayez dans un instant.";
     },
   });
 }

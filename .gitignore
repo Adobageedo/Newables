@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Turborepo
 .turbo
+
+# impeccable review captures
+.impeccable/review/

@@ -3,6 +3,8 @@
 import { AssistantChatTransport, useChatRuntime } from "@assistant-ui/ai-sdk";
 import {
   AssistantRuntimeProvider,
+  AuiConfig,
+  Suggestions,
   useRemoteThreadListRuntime,
 } from "@assistant-ui/react";
 import type { ReactNode } from "react";
@@ -31,13 +33,36 @@ function useThreadRuntime() {
   });
 }
 
+// Starter prompts on the empty thread: the brief's examples, in French.
+const config = AuiConfig({
+  suggestions: Suggestions([
+    {
+      title: "Températures à Lyon",
+      label: "cette semaine",
+      prompt: "Comment vont évoluer les températures à Lyon cette semaine ?",
+    },
+    {
+      title: "Pluie à Paris et Marseille",
+      label: "sur les 3 derniers jours",
+      prompt:
+        "Compare les précipitations à Paris et à Marseille sur les 3 derniers jours.",
+    },
+    {
+      title: "La ville la plus chaude",
+      label: "le mois dernier, entre Lyon, Lille et Nice",
+      prompt:
+        "Quelle ville a été la plus chaude le mois dernier entre Lyon, Lille et Nice ?",
+    },
+  ]),
+});
+
 export function RuntimeProvider({ children }: { children: ReactNode }) {
   const runtime = useRemoteThreadListRuntime({
     runtimeHook: useThreadRuntime,
     adapter: threadListAdapter,
   });
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
+    <AssistantRuntimeProvider runtime={runtime} config={config}>
       {children}
     </AssistantRuntimeProvider>
   );

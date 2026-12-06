@@ -1,23 +1,32 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Newable's three typefaces (DESIGN.md): DM Sans for text, Space Grotesk for
+// headings, JetBrains Mono for data and provenance (sources, dates, values).
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
   axes: ["opsz"],
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["500", "600", "700"],
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "Newable Weather",
-  description: "Ask about the weather, get charts back",
+  title: "Newable · Assistant météo",
+  description:
+    "Posez une question sur la météo d'un lieu et d'une période, recevez la réponse en graphique.",
 };
 
 export default function RootLayout({
@@ -26,8 +35,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${ibmPlexMono.variable} antialiased`}>
+    <html lang="fr">
+      <body
+        className={`${dmSans.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} antialiased`}
+      >
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

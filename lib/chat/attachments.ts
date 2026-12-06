@@ -10,7 +10,7 @@ export const SUPPORTED_ATTACHMENT_TYPES = [
 ] as const;
 
 export const UNSUPPORTED_ATTACHMENT_MESSAGE =
-  "This file type is not supported. Attach an image (JPEG, PNG, GIF, WebP) or a PDF.";
+  "Ce type de fichier n'est pas pris en charge. Joignez une image (JPEG, PNG, GIF, WebP) ou un PDF.";
 
 export function isSupportedAttachment(mediaType: string): boolean {
   return (SUPPORTED_ATTACHMENT_TYPES as readonly string[]).includes(mediaType);

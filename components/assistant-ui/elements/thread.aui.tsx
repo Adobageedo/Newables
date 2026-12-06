@@ -367,7 +367,7 @@ const SpokenMessage: FC = () => {
               data-slot="aui_spoken-message-indicator"
               role="status"
               className="text-muted-foreground ms-1 animate-pulse font-sans"
-              aria-label="Assistant is speaking"
+              aria-label="L'assistant parle"
             >
               ●
             </span>
@@ -387,7 +387,7 @@ const SpokenActionBar: FC = () => {
       className="aui-spoken-action-bar text-muted-foreground flex shrink-0 gap-1"
     >
       <ActionBarPrimitive.Copy
-        render={<TooltipIconButton tooltip="Copy" className="size-6" />}
+        render={<TooltipIconButton tooltip="Copier" className="size-6" />}
       >
         <AuiIf condition={(s) => s.message.isCopied}>
           <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
@@ -473,7 +473,7 @@ const ThreadScrollToBottom: FC = () => {
     <ThreadPrimitive.ScrollToBottom
       render={
         <TooltipIconButton
-          tooltip="Scroll to bottom"
+          tooltip="Revenir en bas"
           variant="outline"
           className="aui-thread-scroll-to-bottom dark:border-border dark:bg-background dark:hover:bg-accent absolute -top-12 z-10 self-center rounded-full p-4 disabled:invisible"
         />
@@ -486,9 +486,14 @@ const ThreadScrollToBottom: FC = () => {
 
 const ThreadWelcome: FC = () => {
   return (
-    <div className="aui-thread-welcome-root mb-6 flex flex-col px-2">
-      <p className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-medium tracking-tight duration-200">
-        How can I help you today?
+    <div className="aui-thread-welcome-root fade-in slide-in-from-bottom-1 animate-in fill-mode-both mb-6 flex flex-col gap-3 px-2 duration-200">
+      <h1 className="aui-thread-welcome-message-inner text-3xl font-semibold sm:text-4xl">
+        La météo de vos sites, en graphique.
+      </h1>
+      <p className="text-muted-foreground max-w-[60ch] text-base">
+        Demandez l&apos;évolution des températures, de la pluie ou du vent pour
+        un lieu et une période. La réponse arrive en graphique, avec le lieu
+        retenu et la source des données.
       </p>
     </div>
   );
@@ -516,12 +521,6 @@ const ThreadSuggestionItem: FC = () => {
           />
         }
       >
-        <span
-          aria-hidden
-          className="text-muted-foreground/60 group-hover:text-foreground font-mono text-xs transition-colors motion-reduce:transition-none"
-        >
-          {">"}
-        </span>
         <span className="min-w-0 flex-1 truncate">
           <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 text-foreground" />{" "}
           <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden" />
@@ -544,12 +543,12 @@ const Composer: FC<{ autoFocus: boolean }> = ({ autoFocus }) => {
       >
         <ComposerAttachments />
         <ComposerPrimitive.Input
-          placeholder="Send a message..."
+          placeholder="Une question sur la météo d'un lieu, d'une période…"
           className="aui-composer-input caret-primary placeholder:text-muted-foreground/60 max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base leading-6 outline-none"
           rows={1}
           autoFocus={autoFocus}
           enterKeyHint="send"
-          aria-label="Message input"
+          aria-label="Votre message"
         />
         <ComposerAction />
       </ComposerPrimitive.AttachmentDropzone>
@@ -582,13 +581,13 @@ const ComposerAction: FC = () => {
             <ComposerPrimitive.Dictate
               render={
                 <TooltipIconButton
-                  tooltip="Voice input"
+                  tooltip="Dictée vocale"
                   side="bottom"
                   type="button"
                   variant="ghost"
                   size="icon"
                   className="aui-composer-dictate text-muted-foreground hover:text-foreground size-7 rounded-full"
-                  aria-label="Start voice input"
+                  aria-label="Démarrer la dictée"
                 />
               }
             >
@@ -599,13 +598,13 @@ const ComposerAction: FC = () => {
             <ComposerPrimitive.StopDictation
               render={
                 <TooltipIconButton
-                  tooltip="Stop dictation"
+                  tooltip="Arrêter la dictée"
                   side="bottom"
                   type="button"
                   variant="ghost"
                   size="icon"
                   className="aui-composer-stop-dictation text-destructive size-7 rounded-full"
-                  aria-label="Stop voice input"
+                  aria-label="Arrêter la dictée"
                 />
               }
             >
@@ -624,13 +623,13 @@ const ComposerAction: FC = () => {
           <ComposerPrimitive.Send
             render={
               <TooltipIconButton
-                tooltip="Send message"
+                tooltip="Envoyer"
                 side="bottom"
                 type="button"
                 variant="default"
                 size="icon"
                 className="aui-composer-send size-7 rounded-full"
-                aria-label="Send message"
+                aria-label="Envoyer"
               />
             }
           >
@@ -641,13 +640,13 @@ const ComposerAction: FC = () => {
           <ComposerPrimitive.Resume
             render={
               <TooltipIconButton
-                tooltip="Resume generating"
+                tooltip="Reprendre la réponse"
                 side="bottom"
                 type="button"
                 variant="default"
                 size="icon"
                 className="aui-composer-resume size-7 rounded-full"
-                aria-label="Resume generating"
+                aria-label="Reprendre la réponse"
               />
             }
           >
@@ -683,7 +682,7 @@ const ComposerAction: FC = () => {
 const MessageError: FC = () => {
   return (
     <MessagePrimitive.Error>
-      <ErrorPrimitive.Root className="aui-message-error-root group/error border-destructive bg-destructive/10 text-destructive dark:bg-destructive/5 data-[run-state=in-progress]:border-border data-[run-state=in-progress]:bg-muted/40 data-[run-state=in-progress]:text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-3 text-sm data-[run-state=stale]:border-amber-500/40 data-[run-state=stale]:bg-amber-500/10 data-[run-state=stale]:text-amber-800 dark:text-red-200 dark:data-[run-state=stale]:bg-amber-500/5 dark:data-[run-state=stale]:text-amber-200">
+      <ErrorPrimitive.Root className="aui-message-error-root group/error border-destructive bg-destructive/10 text-destructive dark:bg-destructive/5 data-[run-state=in-progress]:border-border data-[run-state=in-progress]:bg-muted/40 data-[run-state=in-progress]:text-muted-foreground data-[run-state=stale]:border-signal/60 data-[run-state=stale]:bg-signal/15 data-[run-state=stale]:text-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-3 text-sm">
         <TriangleAlertIcon className="hidden size-4 shrink-0 group-data-[run-state=stale]/error:block" />
         <Loader2Icon className="hidden size-4 shrink-0 animate-spin group-data-[run-state=in-progress]/error:block motion-reduce:animate-none" />
         <ErrorPrimitive.Message className="aui-message-error-message line-clamp-2 min-w-0 flex-1" />
@@ -692,12 +691,12 @@ const MessageError: FC = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-7 gap-1.5 border-amber-500/40 bg-transparent hover:bg-amber-500/15 disabled:hidden dark:border-amber-400/30"
+              className="border-signal/60 hover:bg-signal/15 h-7 gap-1.5 bg-transparent disabled:hidden"
             />
           }
         >
           <PlayIcon className="size-3.5" />
-          Resume
+          Reprendre
         </ActionBarPrimitive.Resume>
         <ActionBarPrimitive.RefreshRun
           render={
@@ -709,7 +708,7 @@ const MessageError: FC = () => {
           }
         >
           <RefreshCwIcon className="size-3.5" />
-          Refresh
+          Relancer
         </ActionBarPrimitive.RefreshRun>
       </ErrorPrimitive.Root>
     </MessagePrimitive.Error>
@@ -802,7 +801,7 @@ const AssistantMessage: FC = () => {
                   <span
                     data-slot="aui_assistant-message-indicator"
                     className="animate-pulse font-sans"
-                    aria-label="Assistant is working"
+                    aria-label="L'assistant prépare sa réponse"
                   >
                     {"●"}
                   </span>
@@ -833,7 +832,7 @@ const AssistantActionBar: FC = () => {
       autohide="not-last"
       className="aui-assistant-action-bar-root text-muted-foreground animate-in fade-in col-start-3 row-start-2 -ms-1 flex gap-1 duration-200"
     >
-      <ActionBarPrimitive.Copy render={<TooltipIconButton tooltip="Copy" />}>
+      <ActionBarPrimitive.Copy render={<TooltipIconButton tooltip="Copier" />}>
         <AuiIf condition={(s) => s.message.isCopied}>
           <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
         </AuiIf>
@@ -845,7 +844,7 @@ const AssistantActionBar: FC = () => {
         <ActionBarPrimitive.FeedbackPositive
           render={
             <TooltipIconButton
-              tooltip="Helpful"
+              tooltip="Utile"
               className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
             />
           }
@@ -855,7 +854,7 @@ const AssistantActionBar: FC = () => {
         <ActionBarPrimitive.FeedbackNegative
           render={
             <TooltipIconButton
-              tooltip="Not helpful"
+              tooltip="Pas utile"
               className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
             />
           }
@@ -864,7 +863,7 @@ const AssistantActionBar: FC = () => {
         </ActionBarPrimitive.FeedbackNegative>
       </AuiIf>
       <ActionBarPrimitive.Reload
-        render={<TooltipIconButton tooltip="Refresh" />}
+        render={<TooltipIconButton tooltip="Régénérer" />}
       >
         <RefreshCwIcon />
       </ActionBarPrimitive.Reload>
@@ -939,7 +938,10 @@ const UserActionBar: FC = () => {
     >
       <ActionBarPrimitive.Edit
         render={
-          <TooltipIconButton tooltip="Edit" className="aui-user-action-edit" />
+          <TooltipIconButton
+            tooltip="Modifier"
+            className="aui-user-action-edit"
+          />
         }
       >
         <PencilIcon />
@@ -963,12 +965,12 @@ const EditComposer: FC = () => {
           <ComposerPrimitive.Cancel
             render={<Button variant="ghost" size="sm" className="h-8 px-3" />}
           >
-            Cancel
+            Annuler
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send
             render={<Button size="sm" className="h-8 px-3" />}
           >
-            Update
+            Envoyer
           </ComposerPrimitive.Send>
         </div>
       </ComposerPrimitive.Root>
@@ -990,14 +992,16 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
       {...rest}
     >
       <BranchPickerPrimitive.Previous
-        render={<TooltipIconButton tooltip="Previous" />}
+        render={<TooltipIconButton tooltip="Version précédente" />}
       >
         <ChevronLeftIcon />
       </BranchPickerPrimitive.Previous>
       <span className="aui-branch-picker-state font-medium">
         <BranchPickerPrimitive.Number /> / <BranchPickerPrimitive.Count />
       </span>
-      <BranchPickerPrimitive.Next render={<TooltipIconButton tooltip="Next" />}>
+      <BranchPickerPrimitive.Next
+        render={<TooltipIconButton tooltip="Version suivante" />}
+      >
         <ChevronRightIcon />
       </BranchPickerPrimitive.Next>
     </BranchPickerPrimitive.Root>

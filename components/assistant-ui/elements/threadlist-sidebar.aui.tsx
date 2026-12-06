@@ -1,58 +1,52 @@
 import type * as React from "react";
-import { MessagesSquare } from "lucide-react";
-import { GitHubIcon } from "@/components/icons/github";
+import Image from "next/image";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 
+// Ink rail with Newable's white logo (DESIGN.md: shell). The footer names the
+// data source: traceability is part of the brand.
 export function ThreadListSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar {...props}>
-      <SidebarHeader className="aui-sidebar-header mb-2 border-b">
-        <div className="aui-sidebar-header-content flex items-center justify-between">
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                size="lg"
-                render={
-                  <a
-                    href="https://assistant-ui.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                <div className="aui-sidebar-header-icon-wrapper bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <MessagesSquare className="aui-sidebar-header-icon size-4" />
-                </div>
-                <div className="aui-sidebar-header-heading me-6 flex flex-col gap-0.5 leading-none">
-                  <span className="aui-sidebar-header-title font-semibold">
-                    assistant-ui
-                  </span>
-                </div>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </div>
+      <SidebarHeader className="aui-sidebar-header gap-1 px-4 pt-5 pb-4">
+        <Image
+          src="/brand/newable-logo-white.png"
+          alt="Newable"
+          width={446}
+          height={89}
+          preload
+          className="h-6 w-auto self-start"
+        />
+        <span className="text-sidebar-foreground/70 text-sm">
+          Assistant météo
+        </span>
       </SidebarHeader>
       <SidebarContent className="aui-sidebar-content px-2">
         <ThreadList />
       </SidebarContent>
       {props.collapsible !== "none" && <SidebarRail />}
-      <SidebarFooter className="aui-sidebar-footer border-t">
-        <SidebarMenu>
-          <SidebarMenuItem></SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarFooter className="aui-sidebar-footer border-sidebar-border border-t px-4 py-3">
+        <p className="text-sidebar-foreground/70 font-mono text-xs leading-5">
+          Données{" "}
+          <a
+            href="https://open-meteo.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sidebar-foreground decoration-signal underline underline-offset-4 hover:decoration-2"
+          >
+            Open-Meteo
+          </a>
+          <br />
+          Prévisions J+16 · historique
+        </p>
       </SidebarFooter>
     </Sidebar>
   );

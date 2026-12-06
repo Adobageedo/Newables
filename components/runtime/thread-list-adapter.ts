@@ -13,6 +13,7 @@ type ThreadJson = {
   id: string;
   title: string | null;
   status: "regular" | "archived";
+  updatedAt: string;
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -29,6 +30,7 @@ const toMetadata = (t: ThreadJson) => ({
   remoteId: t.id,
   status: t.status,
   title: t.title ?? undefined,
+  lastMessageAt: new Date(t.updatedAt),
 });
 
 /**
@@ -106,7 +108,7 @@ export const threadListAdapter: RemoteThreadListAdapter = {
       .map((part) => (part.type === "text" ? part.text : ""))
       .join(" ")
       .trim();
-    const title = (text || "New chat").slice(0, 40);
+    const title = (text || "Nouvelle conversation").slice(0, 40);
     await this.rename(remoteId, title);
     return createAssistantStream((controller) => {
       controller.appendText(title);

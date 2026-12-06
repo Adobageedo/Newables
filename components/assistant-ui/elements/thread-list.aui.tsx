@@ -66,8 +66,8 @@ export const ThreadListSearch = forwardRef<
         type="search"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        aria-label="Search threads"
-        placeholder="Search threads"
+        aria-label="Rechercher une conversation"
+        placeholder="Rechercher"
         className={cn("h-8 ps-8 text-sm", className)}
         {...props}
       />
@@ -113,9 +113,9 @@ const dateGroupLabel = (
   startOfToday: number,
   startOfYesterday: number,
 ): string => {
-  if (!date || date.getTime() >= startOfToday) return "Today";
-  if (date.getTime() >= startOfYesterday) return "Yesterday";
-  return "Earlier";
+  if (!date || date.getTime() >= startOfToday) return "Aujourd'hui";
+  if (date.getTime() >= startOfYesterday) return "Hier";
+  return "Plus ancien";
 };
 
 const startOfLocalDay = (date: Date) =>
@@ -175,7 +175,7 @@ export const useThreadListGroups = (searchQuery = "") => {
       .filter(
         ({ id }) =>
           !query ||
-          (itemsById.get(id)?.title || "New Chat")
+          (itemsById.get(id)?.title || "Nouvelle conversation")
             .toLowerCase()
             .includes(query),
       )
@@ -225,7 +225,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         data-slot="aui_thread-list-empty"
         className="text-muted-foreground px-2.5 py-4 text-sm"
       >
-        No threads found
+        Aucune conversation trouvée
       </div>
     );
   }
@@ -288,7 +288,7 @@ export const ThreadListNew = forwardRef<
             data-slot="aui_thread-list-new-label"
             className={cn("whitespace-nowrap", labelClassName)}
           >
-            New Thread
+            Nouvelle conversation
           </span>
         </>
       )}
@@ -302,7 +302,7 @@ const ThreadListSkeleton: FC = () => {
   return (
     <div
       role="status"
-      aria-label="Loading threads"
+      aria-label="Chargement des conversations"
       className="flex flex-col gap-0.5"
     >
       {Array.from({ length: 5 }, (_, i) => (
@@ -363,7 +363,7 @@ export const ThreadListItem: FC = () => {
             data-slot="aui_thread-list-item-title"
             className="min-w-0 flex-1 truncate"
           >
-            <ThreadListItemPrimitive.Title fallback="New Chat" />
+            <ThreadListItemPrimitive.Title fallback="Nouvelle conversation" />
           </span>
           {isRunning && <span className="sr-only">Running</span>}
         </ThreadListItemPrimitive.Trigger>
@@ -416,7 +416,7 @@ const ThreadListItemRename: FC<{
     <Input
       autoFocus
       data-slot="aui_thread-list-item-rename"
-      aria-label="Rename thread"
+      aria-label="Renommer la conversation"
       value={value}
       className="h-7 min-w-0 flex-1 ps-2.5 pe-9 text-sm"
       onChange={(event) => setValue(event.target.value)}
@@ -470,7 +470,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           onSelect={onRename}
         >
           <PencilIcon className="size-4" />
-          Rename
+          Renommer
         </ThreadListItemMorePrimitive.Item>
         <ThreadListItemPrimitive.Archive
           render={
@@ -481,7 +481,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           }
         >
           <ArchiveIcon className="size-4" />
-          Archive
+          Archiver
         </ThreadListItemPrimitive.Archive>
         <ThreadListItemPrimitive.Delete
           render={
@@ -492,7 +492,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           }
         >
           <TrashIcon className="size-4" />
-          Delete
+          Supprimer
         </ThreadListItemPrimitive.Delete>
       </ThreadListItemMorePrimitive.Content>
     </ThreadListItemMorePrimitive.Root>
