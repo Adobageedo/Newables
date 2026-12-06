@@ -8,9 +8,7 @@ import {
   describeChart,
   forecastStart,
   formatValue,
-  formatX,
   mergeSeries,
-  seriesKey,
 } from "@/lib/chart/rows";
 import type { ChartSpec } from "@/lib/chart/schema";
 import { cn } from "@/lib/utils";
@@ -107,7 +105,6 @@ export const WeatherChart = memo(function WeatherChart({
       <figcaption className="text-muted-foreground mt-2 font-mono text-xs">
         {spec.caption}
       </figcaption>
-      <DataTable spec={spec} rows={rows} />
     </figure>
   );
 });
@@ -194,61 +191,5 @@ function Legend({
         </li>
       )}
     </ul>
-  );
-}
-
-/** "Voir les données": the values as a table (DESIGN.md, Accessible chart). */
-function DataTable({
-  spec,
-  rows,
-}: {
-  spec: ChartSpec;
-  rows: ReturnType<typeof mergeSeries>;
-}) {
-  return (
-    <details className="mt-2 text-xs">
-      <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer">
-        Voir les données
-      </summary>
-      <div className="mt-2 max-h-64 overflow-auto">
-        <table className="w-full font-mono tabular-nums">
-          <thead className="bg-card sticky top-0">
-            <tr className="text-muted-foreground border-b text-left">
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {spec.xAxis.label}
-              </th>
-              {spec.series.map((series, i) => (
-                <th
-                  key={i}
-                  scope="col"
-                  className="py-1 pr-3 text-right font-normal"
-                >
-                  {series.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.x} className="border-b last:border-0">
-                <th scope="row" className="py-1 pr-3 text-left font-normal">
-                  {formatX(row, spec.xAxis)}
-                </th>
-                {spec.series.map((series, i) => {
-                  const band = row.bands[seriesKey(i)];
-                  return (
-                    <td key={i} className="py-1 pr-3 text-right">
-                      {formatValue(row.values[seriesKey(i)], series.unit)}
-                      {band &&
-                        ` (${formatValue(band[0], "").trim()} à ${formatValue(band[1], "").trim()})`}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
   );
 }
