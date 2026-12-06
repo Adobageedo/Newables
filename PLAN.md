@@ -448,7 +448,7 @@ Navigateur (assistant-ui)
 - Prévisions jusqu'à **J+15** au maximum (16 jours, aujourd'hui compris). Au-delà : `OUT_OF_RANGE` expliqué à l'utilisateur.
 - Historique limité à **J−92** (Forecast API). Plus ancien : `TOO_OLD`, expliqué à l'utilisateur (D26).
 - Usage gratuit **non commercial**, environ 10 000 appels par jour.
-- Géocodage ambigu : premier résultat, éventuellement filtré par pays ; le **lieu résolu est affiché**.
+- Géocodage ambigu : premier résultat, éventuellement filtré par pays ; le **lieu résolu est nommé par Claude** quand il est ambigu (la légende ne montre plus que la source, D40).
 
 **LLM**
 - Il peut se tromper sur les dates relatives : la date du jour est dans le prompt et le serveur re-valide.

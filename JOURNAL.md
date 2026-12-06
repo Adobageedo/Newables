@@ -457,3 +457,13 @@ Serveur (route Next)                                                   ▼
 **Constat** : l'invariant « Model output is untrusted » de CLAUDE.md n'était pas tenu dans `markdown-text.tsx` : les images markdown s'affichaient et les liens n'avaient ni `target` ni `rel`.
 
 **Fait** : `skipHtml`, `disallowedElements={["img"]}`, liens en `target="_blank" rel="noopener noreferrer nofollow"` (posés après les props pour ne pas être écrasés) ; le `urlTransform` par défaut de react-markdown retire déjà `javascript:` et `data:`. Tests de rendu du vrai composant (`TextMessagePartProvider` + `renderToStaticMarkup`) : script, HTML brut, image, lien `javascript:`, lien normal. Vitest ignore désormais la config PostCSS (inutile pour ces tests).
+
+## Session 22 : cas limites et README (2026-12-06)
+
+**Cas limites lancés sur le vrai pipeline serveur** (vrai modèle, vrai outil, vrai Open-Meteo, flux simulé, sans interface ni base) : les deux exemples de la consigne, 5 villes, deux variables, injection d'image, janvier 2025. Tous donnent un graphique ou un refus correct, en 2 à 7 s.
+
+**Corrigé** : une question en anglais recevait une réponse en français (le prompt impose maintenant la langue du dernier message) ; un classement ne donnait au modèle que les extrêmes (le résumé contient maintenant la valeur de chaque lieu) ; le lieu résolu n'étant plus dans la légende (D40), Claude le nomme quand il est ambigu.
+
+**Vérifié** : aucun secret dans l'historique git (seul `.env.example` a été commité ; la seule valeur ressemblant à une clé est le faux `sk-secret` d'un test).
+
+**README** : schéma de séquence, choix d'architecture (outil unique, historique côté serveur, sortie du modèle non fiable, accès, performance), tests, limites connues, « avec plus de temps ». Capture d'écran à ajouter depuis l'app connectée.
