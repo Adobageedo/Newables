@@ -18,6 +18,7 @@ import { buildTools } from "@/lib/ai/tools";
 import {
   UNSUPPORTED_ATTACHMENT_MESSAGE,
   unsupportedAttachments,
+  withoutFiles,
 } from "@/lib/chat/attachments";
 import { branchUpTo, rowToUIMessage, uiMessageToRow } from "@/lib/chat/history";
 import { getUserRepo, unauthorized } from "@/lib/chat/session";
@@ -97,7 +98,10 @@ export async function POST(req: Request) {
     return new Response(UNSUPPORTED_ATTACHMENT_MESSAGE, { status: 415 });
   }
 
-  await repo.saveMessage(uiMessageToRow(threadId, userMessage, parentId));
+  // The model gets the attached files now; the store keeps only their names.
+  await repo.saveMessage(
+    uiMessageToRow(threadId, withoutFiles(userMessage), parentId),
+  );
 
   const onError = (error: unknown) => {
     console.error("[chat]", error);

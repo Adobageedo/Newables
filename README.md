@@ -76,6 +76,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - **Dates:** 1940 to today +15 days, at most 366 days per period. Past days are reanalysis (ERA5 and ECMWF IFS, about 9 to 25 km), not station readings.
 - **Per chart:** up to 5 places, 2 variables, 2 periods of the same length. Calculations are limited to mean, min, max and sum per place.
 - **Variables:** temperature (mean, max, min), rain, wind, humidity, cloud cover. No UV, snow, air quality, no 30-year climate normals.
+- **Attachments:** images and PDF go to Claude with the message they are sent with, but are not stored: on reload, and on later turns, the message only keeps the file name.
 - **Geocoding:** first match, filtered by country when known; Claude names the resolved place when it is ambiguous.
 - **Open-Meteo:** free for non-commercial use, about 10,000 calls a day.
 - **Supabase free tier:** the project pauses after 7 days without activity.
