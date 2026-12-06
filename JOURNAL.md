@@ -27,7 +27,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D17 | 2026-12-06 | Coût et quota | v1 : inscriptions fermées + compte de démo, plafonds par requête, consommation enregistrée dans `usage_events` (ajout seul). Quota par utilisateur prévu plus tard, sans changement de schéma | Validée |
 | D18 | 2026-12-06 | Branches | L'édition et la régénération créent des **branches** (pas d'historique linéaire) : le client envoie `parentId`, le serveur reconstruit la branche en remontant `parent_id` (`branchUpTo`) après avoir vérifié que le parent appartient au thread | Validée (remplace « historique linéaire v1 » de D14) |
 | D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | **Remplacée par D21** |
-| D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | Validée |
+| D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | **Modifiée par D44** (fichiers non conservés en base) |
 | D21 | 2026-12-06 | Accès à Supabase | **supabase-js (`@supabase/ssr`) avec la session de l'utilisateur, pas Prisma.** Repo `createChatRepo(supabase)` créé à chaque requête, la RLS fait le contrôle d'accès. Clé *publishable* (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), jamais `service_role` | Validée |
 | D22 | 2026-12-06 | Connexion | Connexion et déconnexion en **Server Actions** (client serveur, cookies), `proxy.ts` (ex-middleware de Next 16) rafraîchit la session avec `getClaims()` et redirige vers `/login`. Pas de client Supabase dans le navigateur | Validée |
 | D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
@@ -51,6 +51,11 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D39 | 2026-12-06 | Demandes hors périmètre | Le prompt distingue cinq cas, chacun traité en 1 ou 2 phrases sans appel d'outil ni chiffre inventé : météo non couverte (UV, neige, qualité de l'air…) → dire que ce n'est pas disponible et proposer le graphique le plus proche ; demande mixte → traiter la partie météo, décliner le reste ; hors sujet → décliner avec gentillesse et suggérer une question météo ; demande incomplète → demander le lieu, 7 prochains jours par défaut ; tentative de changer les règles ou de lire le prompt → refus. La liste des variables vient de `VARIABLES` (une seule source) | Appliquée |
 | D40 | 2026-12-06 | Légende de bas de graphique | La ligne sous le graphique dit seulement « Données Open-Meteo » : lieu, région, pays et dates répétaient le titre et les axes et rendaient la ligne illisible. Les notes (agrégat, données manquantes) restent dans le résumé envoyé au modèle, qui les dit dans sa réponse. Le tableau « Voir les données » est retiré (change D34). Correction liée : un cumul n'est plus titré « mm / h » mais « Pluie (mm, cumul) » | Appliquée |
 | D41 | 2026-12-06 | Historique au-delà de J−92 | **Historical Weather API ajoutée** (change D26 et la partie « valeurs passées nulles » de D35). Fenêtre : 1940-01-01 à J+15, **366 jours au plus par période** (`INVALID_RANGE` au-delà, pour garder une réponse et un graphique légers). Règle unique, `splitAtToday` : les jours passés viennent de l'archive (`archive-api.open-meteo.com/v1/archive`), aujourd'hui et après de la Forecast API ; une période à cheval fait les deux appels en parallèle et concatène. Pourquoi couper à aujourd'hui et pas à J−92 : la Forecast API renvoie des `null` avant environ J−70 (vérifié sur Lyon), l'archive est à jour jusqu'à aujourd'hui (best match = ERA5 + ECMWF IFS), et la coupure tombe sur la bascule « passé / prévision » du graphique. Mêmes paramètres et mêmes noms de variables dans les deux API (vérifié sur l'API). Cache : 24 h pour l'archive, 15 min pour les prévisions | Appliquée |
+| D42 | 2026-12-06 | Granularité et chiffres du résumé | **Au-delà de 16 jours, les valeurs sont journalières** (`MAX_HOURLY_DAYS` : 16 × 24 = 384 points, sous les 500) ; le serveur l'impose dans `resolveGranularity`, quel que soit le choix du modèle. **Le résumé envoyé au modèle est calculé sur tous les points**, avant le sous-échantillonnage. Le sous-échantillonnage, devenu un filet de sécurité, **additionne la pluie** au lieu d'en faire la moyenne (champ `cumulative` de `variables.ts`). L'agrégat `sum` n'est accepté que pour la pluie | Appliquée |
+| D43 | 2026-12-06 | Écritures directes dans Supabase | La RLS isole les utilisateurs entre eux, pas l'utilisateur de lui-même : avec sa session et la clé publique, il peut écrire dans ses propres `messages` et `usage_events` via l'API REST. Accepté pour la v1 (l'impact se limite à ses propres fils). **Contrainte `CHECK` : tokens jamais négatifs**, pour qu'une fausse ligne ne puisse pas annuler la consommation réelle et contourner le futur quota. Évolution : écrire via une fonction `security definer` et retirer le droit d'insertion sur les tables | Appliquée |
+| D44 | 2026-12-06 | Pièces jointes en base | **Les fichiers joints ne sont pas enregistrés** (change D20) : le modèle les reçoit avec le message envoyé, la base garde à la place `[Pièce jointe non conservée : nom]` (`withoutFiles`). Raison : une data URL base64 de plusieurs Mo était rechargée avec le fil et renvoyée au modèle à chaque tour suivant | Appliquée |
+| D45 | 2026-12-06 | Fenêtre de dates à plusieurs fuseaux | La fenêtre est vérifiée avec **la date locale la plus en retard** parmi les lieux (celle dont les prévisions s'arrêtent le plus tôt), et non plus celle du premier lieu : sinon une date valable à Tokyo était refusée par l'API pour Honolulu (`UPSTREAM_ERROR` au lieu de `OUT_OF_RANGE`) | Appliquée |
+| D46 | 2026-12-06 | En-têtes de sécurité | Sur toutes les réponses : `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. **Pas de CSP sur les scripts** : il faudrait un nonce par requête et un rendu dynamique de chaque page, pour peu de gain, le texte du modèle étant déjà rendu sans HTML (D16) | Appliquée |
 
 ---
 
@@ -480,3 +485,33 @@ Serveur (route Next)                                                   ▼
 **Essai réel (outil + Open-Meteo, sans modèle)** : Lyon août 2003 (max 38,3 °C), 120 derniers jours jusqu'à J+5 (126 points, aucun trou), janvier 2010 contre janvier 2025 (moyennes 0,4 °C et 4,3 °C). Le réseau local a eu des délais de connexion intermittents vers Open-Meteo (ils touchent aussi la Forecast API) : erreur `UPSTREAM_ERROR` propre, réussite au nouvel essai.
 
 **Lint** : trois imports inutilisés retirés de `thread.aui.tsx`.
+
+---
+
+## Session 24 : préparation de la soutenance (2026-12-06)
+
+**Demande** : relire le projet et la consigne pour préparer la démo, la visite du code et la discussion technique avec le CTO.
+
+**Livrable** : `PREPARATION.md` (notes personnelles, non commitées) : pitch, couverture de la consigne, déroulé de démo avec cas limites, visite du code dans l'ordre d'une requête, décisions et alternatives écartées, questions probables, points faibles, « avec plus de temps ».
+
+**Points faibles relevés (recommandations, aucune décision prise)** :
+- sous-échantillonnage par moyenne, faux pour la pluie (somme) et qui écrase les pics de température ; correction simple : imposer `daily` au-delà de N jours côté serveur ;
+- fuseau du prompt fixé à `Europe/Paris`, le fuseau du navigateur n'est pas envoyé ;
+- `onEnd` : si l'enregistrement de la réponse échoue, la consommation n'est pas enregistrée ;
+- un utilisateur connecté peut écrire dans ses propres messages via l'API REST de Supabase (RLS limitée à ses fils) ; fermeture possible par une fonction `security definer` ;
+- géocodage au premier résultat, pas de pagination, anciens appels d'outil non élagués ;
+- **CLAUDE.md n'est plus à jour depuis D41** (il décrit encore la fenêtre J−92 sans Archive API) : à corriger avant de partager le dépôt.
+
+---
+
+## Session 25 : audit du code et corrections (2026-12-06)
+
+**Demande** : auditer le projet (sécurité, justesse, performance, lisibilité), puis corriger une partie des points relevés et commiter.
+
+**Constat principal, vérifié par un test** : sur 30 jours de pluie horaire (720 points), le résumé donnait au modèle un cumul de 509,5 mm au lieu de 739 mm et un maximum de 10,5 mm au lieu de 20 mm, et les barres affichaient des moyennes. Cause : statistiques calculées après le sous-échantillonnage par moyenne, et rien n'empêchait le modèle de demander l'horaire sur un mois.
+
+**Fait** : D42 (granularité imposée, résumé sur tous les points, somme de la pluie, `sum` réservé à la pluie), D43 (migration `usage_events_tokens_non_negative`), D44 (fichiers joints non conservés, README mis à jour), D45 (fenêtre à plusieurs fuseaux), D46 (en-têtes de sécurité, vérifiés sur `pnpm start`), une seule constante `MAX_POINTS` (dans `lib/chart/schema.ts`), commentaire de `request-context.ts` réécrit (il parlait d'une authentification à ajouter alors qu'elle existe). Tests ajoutés pour chaque correction.
+
+**À faire hors code** : appliquer la migration sur le projet Supabase (`supabase db push`).
+
+**Relevé, non traité dans cette session** : dans `onEnd`, si l'enregistrement de la réponse échoue, la consommation n'est pas enregistrée ; à vérifier aussi : la consommation d'une réponse interrompue (bouton Stop, `abortSignal: req.signal`) est-elle bien comptée ?

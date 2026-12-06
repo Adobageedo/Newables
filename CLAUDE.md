@@ -97,7 +97,8 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 - **Model output is untrusted.** Markdown is rendered without raw HTML (no `rehype-raw`), without images (exfiltration vector), with the default URL filter and `rel="noopener noreferrer nofollow"` links.
 - **Cost is capped per request** (`maxOutputTokens`, `stepCountIs(3)`, message length) and every reply records its token usage in the append-only `usage_events` table, so a per-user quota can be added without schema change (PLAN.md, "Évolution prévue : quota").
 - **No weather table in Supabase** (JOURNAL D11): call Open-Meteo directly with the Next fetch cache (15 min for forecasts, 24 h for the archive; cache key uses coordinates rounded to 2 decimals). Chart points are already persisted in `messages.content`.
-- At most about 500 points per series (`downsample.ts`).
+- At most about 500 points per series. Periods over 16 days are fetched daily (`MAX_HOURLY_DAYS`, JOURNAL D42), so `downsample.ts` is only a safety net (it sums rain). The summary for the model is computed on every point, before downsampling.
+- Attached files go to the model with their message but are never stored (JOURNAL D44).
 - **Fallback**: if server-side persistence does not work with assistant-ui (step 0 of the plan), the client persists through `withFormat.append`, validated on the server; the history sent to the model is still reloaded from Supabase.
 
 ## Conventions
