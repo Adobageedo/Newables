@@ -1,0 +1,61 @@
+import { round } from "./stats";
+
+export const MAX_POINTS = 500;
+
+type Point = {
+  x: string;
+  y: number | null;
+  low?: number | null;
+  high?: number | null;
+  t?: string;
+};
+
+const mean = (values: (number | null | undefined)[]) => {
+  const known = values.filter((v): v is number => v != null);
+  return known.length
+    ? round(known.reduce((a, b) => a + b, 0) / known.length)
+    : null;
+};
+
+const extreme = (
+  values: (number | null | undefined)[],
+  pick: typeof Math.min,
+) => {
+  const known = values.filter((v): v is number => v != null);
+  return known.length ? pick(...known) : null;
+};
+
+/**
+ * Keeps at most `max` points: the first and last points as they are, the
+ * points in between averaged by buckets (each bucket takes the x of its first
+ * point). A band keeps its extremes: min of the lows, max of the highs.
+ */
+export function downsample<P extends Point>(
+  points: P[],
+  max = MAX_POINTS,
+): P[] {
+  if (points.length <= max) return points;
+  const inner = points.slice(1, -1);
+  const buckets = max - 2;
+  const result: P[] = [points[0]];
+  for (let b = 0; b < buckets; b++) {
+    const from = Math.floor((b * inner.length) / buckets);
+    const to = Math.floor(((b + 1) * inner.length) / buckets);
+    const bucket = inner.slice(from, to);
+    if (bucket.length === 0) continue;
+    const merged: P = { ...bucket[0], y: mean(bucket.map((p) => p.y)) };
+    if ("low" in bucket[0]) {
+      merged.low = extreme(
+        bucket.map((p) => p.low),
+        Math.min,
+      );
+      merged.high = extreme(
+        bucket.map((p) => p.high),
+        Math.max,
+      );
+    }
+    result.push(merged);
+  }
+  result.push(points[points.length - 1]);
+  return result;
+}

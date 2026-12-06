@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "id": 2996944,
+      "name": "Lyon",
+      "latitude": 45.74906,
+      "longitude": 4.84789,
+      "elevation": 173.0,
+      "feature_code": "PPLA",
+      "country_code": "FR",
+      "admin1_id": 11071625,
+      "admin2_id": 2987410,
+      "admin3_id": 2996943,
+      "admin4_id": 6454573,
+      "timezone": "Europe/Paris",
+      "population": 520774,
+      "country_id": 3017382,
+      "country": "France",
+      "admin1": "Auvergne-Rhône-Alpes",
+      "admin2": "Rhône",
+      "admin3": "Lyon",
+      "admin4": "Lyon"
+    }
+  ],
+  "generationtime_ms": 0.9171963
+}

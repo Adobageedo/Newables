@@ -1,0 +1,105 @@
+import { WeatherError } from "./errors";
+
+/**
+ * Supported window, Forecast API only (JOURNAL D26): from 92 days ago to the
+ * last forecast day. Open-Meteo forecasts 16 days counting today, so the last
+ * day is today + 15 (checked against the API, which refuses later end dates).
+ */
+export const PAST_DAYS = 92;
+export const FORECAST_DAYS = 16;
+
+export type Period = { startDate: string; endDate: string };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Today's date (YYYY-MM-DD) in a time zone. */
+export function localDate(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+}
+
+/** Current local time rounded down to the hour ("YYYY-MM-DDTHH:00"). */
+export function localHour(now: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:00`;
+}
+
+/** Adds days to a YYYY-MM-DD date, without time zones involved. */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Number of days from a to b (b - a). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round(
+    (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000,
+  );
+}
+
+function isValidDate(date: string): boolean {
+  return (
+    ISO_DATE.test(date) &&
+    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date
+  );
+}
+
+/** Earliest and latest supported dates for a given local today. */
+export function supportedWindow(today: string) {
+  return {
+    earliest: addDays(today, -PAST_DAYS),
+    latest: addDays(today, FORECAST_DAYS - 1),
+  };
+}
+
+/**
+ * Checks one or two periods against the supported window. The model converts
+ * relative dates itself; this is the server-side safety net. Throws a
+ * WeatherError whose message tells the model what is possible instead.
+ */
+export function checkPeriods(periods: Period[], today: string): void {
+  const { earliest, latest } = supportedWindow(today);
+  for (const { startDate, endDate } of periods) {
+    if (!isValidDate(startDate) || !isValidDate(endDate)) {
+      throw new WeatherError(
+        "INVALID_RANGE",
+        `dates invalides (${startDate} → ${endDate}), format attendu AAAA-MM-JJ.`,
+      );
+    }
+    if (startDate > endDate) {
+      throw new WeatherError(
+        "INVALID_RANGE",
+        `la date de début (${startDate}) est après la date de fin (${endDate}).`,
+      );
+    }
+    if (startDate < earliest) {
+      throw new WeatherError(
+        "TOO_OLD",
+        `impossible d'obtenir la météo aussi ancienne. Les données commencent le ${earliest} (${PAST_DAYS} jours avant aujourd'hui, ${today}).`,
+      );
+    }
+    if (endDate > latest) {
+      throw new WeatherError(
+        "OUT_OF_RANGE",
+        `les prévisions s'arrêtent au ${latest} (${FORECAST_DAYS} jours, aujourd'hui compris : ${today}).`,
+      );
+    }
+  }
+  if (periods.length === 2) {
+    const [a, b] = periods.map((p) => daysBetween(p.startDate, p.endDate));
+    if (a !== b) {
+      throw new WeatherError(
+        "INVALID_RANGE",
+        `pour comparer deux périodes, elles doivent avoir la même durée (${a + 1} jours contre ${b + 1}).`,
+      );
+    }
+  }
+}
