@@ -16,3 +16,12 @@ describe("buildSystemPrompt window", () => {
     expect(prompt).toContain("2026-12-21");
   });
 });
+
+describe("buildSystemPrompt scope", () => {
+  it("lists the supported variables and how to refuse the rest", () => {
+    const prompt = buildSystemPrompt(new Date("2026-12-06T12:00:00Z"));
+    expect(prompt).toContain("température, température max");
+    expect(prompt).toContain("only answer weather questions");
+    expect(prompt).toContain("Mixed request");
+  });
+});

@@ -13,7 +13,7 @@ const NONE = "NONE";
 
 export const SUGGESTIONS_INSTRUCTIONS = [
   "You suggest what the user of a weather assistant could ask next.",
-  "The assistant charts weather data (temperature, precipitation, wind…) for places and dates: past days, today, and forecasts up to 16 days ahead.",
+  "The assistant charts weather data (temperature, precipitation, wind…) for places and dates: past days, today, and forecasts up to 15 days ahead.",
   `Suggest between 0 and ${MAX_SUGGESTIONS} short follow-up questions, written as the user would type them, in the user's language, one per line.`,
   "Only suggest questions the assistant can answer, each different from what was already asked.",
   `If nothing useful fits (the user says thanks or goodbye, the topic is not weather, the last answer was a refusal), reply exactly ${NONE}.`,

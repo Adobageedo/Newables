@@ -48,6 +48,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D36 | 2026-12-06 | Route et erreurs de l'outil | `streamText` tourne dans `createUIMessageStream` pour que l'outil écrive la partie `data-chart` dans le flux ; `consumeSseStream` garde `onEnd` actif si l'onglet se ferme. `redactToolErrors: false` : toute erreur de l'outil est d'abord convertie en `WeatherError` au message sûr (« CODE: message »), que le modèle explique et que l'UI titre selon le code | Appliquée |
 | D37 | 2026-12-06 | Rendu des graphiques | Recharts **directement**, sans le composant shadcn `chart` : le `ChartSpec` porte déjà couleurs (`var(--chart-n)`), unités et libellés, la couche de config de shadcn n'apporterait rien. Branchement sans toucher aux fichiers générés : `makeAssistantDataUI` pour les parties `chart`, props `ToolFallback` / `ToolGroup` du `Thread` pour l'appel d'outil (`makeAssistantToolUI` est déprécié). Pas de hachures quand tout le graphique est prévision (elles ne marqueraient aucune bascule) : la légende l'indique | Appliquée |
 | D38 | 2026-12-06 | Métadonnées et aperçu de partage | Fichiers de convention Next dans `app/` : `favicon.ico` et `apple-icon.png` dérivés du favicon de newable.energy, `opengraph-image.png` (capture de l'app recadrée en 1200×630, titres de conversations masqués) et son texte alternatif. `metadataBase` lu dans `VERCEL_PROJECT_PRODUCTION_URL` (posée par Vercel), sinon localhost ; Open Graph et carte Twitter `summary_large_image` ; titres en gabarit « %s · Newable ». Une capture statique plutôt qu'une image générée par code : c'est le vrai produit, et aucun code de plus | Appliquée |
+| D39 | 2026-12-06 | Demandes hors périmètre | Le prompt distingue cinq cas, chacun traité en 1 ou 2 phrases sans appel d'outil ni chiffre inventé : météo non couverte (UV, neige, qualité de l'air…) → dire que ce n'est pas disponible et proposer le graphique le plus proche ; demande mixte → traiter la partie météo, décliner le reste ; hors sujet → décliner avec gentillesse et suggérer une question météo ; demande incomplète → demander le lieu, 7 prochains jours par défaut ; tentative de changer les règles ou de lire le prompt → refus. La liste des variables vient de `VARIABLES` (une seule source) | Appliquée |
 
 ---
 
@@ -429,3 +430,11 @@ Serveur (route Next)                                                   ▼
 **Fait** (D38) : `favicon.ico` et `apple-icon.png` générés depuis `app/icon.png`, métadonnées Open Graph et Twitter dans `app/layout.tsx`, titre de la page de connexion via le gabarit. La capture fournie par l'utilisateur (4:3) est recadrée au format 1,91:1 ; le titre de conversation « Lettre de démission » visible dans la barre latérale est masqué pour ne pas apparaître dans chaque aperçu.
 
 **À vérifier après déploiement** : l'aperçu réel sur un débogueur de partage (LinkedIn Post Inspector, opengraph.xyz), qui demande une URL publique.
+
+## Session 18 : demandes hors périmètre (2026-12-06)
+
+**Demande** : mieux limiter les réponses à la météo (« Requests outside of what you support should be handled gracefully », consigne).
+
+**Fait** : section « Scope » du prompt système (D39), test du prompt, correction de la fenêtre dans le prompt des relances (J+15).
+
+**Vérifié avec le vrai modèle** sur cinq demandes : code Python (refus et suggestion d'une question météo), indice UV (non disponible, propose la couverture nuageuse), météo et recette (appelle l'outil pour la météo), « Il va pleuvoir ? » (demande le lieu), demande du prompt système (refus).
