@@ -1,0 +1,258 @@
+# Journal de conception : Weather Chat (cas technique Newable)
+
+Trace des échanges, des recommandations et des décisions prises pendant la préparation du cas technique. À tenir à jour à chaque nouvelle discussion ou décision. On ajoute en bas ; les entrées passées ne sont jamais réécrites. Si une décision est remplacée, on la marque comme telle dans le registre.
+
+---
+
+## Registre des décisions
+
+| # | Date | Sujet | Décision | Statut |
+|---|---|---|---|---|
+| D1 | 2026-12-06 | Framework | Next.js (App Router), TypeScript strict | Validée |
+| D2 | 2026-12-06 | UI chat | assistant-ui + shadcn | Validée |
+| D3 | 2026-12-06 | LLM | AI SDK v7 + Anthropic, `claude-sonnet-5-5` par défaut | Validée |
+| D4 | 2026-12-06 | Données météo | Open-Meteo (Geocoding, Forecast, Archive) | Validée |
+| D5 | 2026-12-06 | Graphiques | Recharts (shadcn `chart`), chargé à la demande | Validée |
+| D6 | 2026-12-06 | Forme des outils | Un seul outil `get_weather_chart`, avec spécification de graphique | **Remplacée par D9**, puis reprise sous une forme proche par **D13** |
+| D7 | 2026-12-06 | Auth + persistance | Clerk + Assistant Cloud | **Remplacée par D8** |
+| D8 | 2026-12-06 | Auth + BDD | Supabase (Auth email/mot de passe, Postgres + RLS) | Validée |
+| D9 | 2026-12-06 | Orchestration des outils | AI SDK **Code Mode** : outils `geocode`, `getWeather`, `showChart` appelables uniquement depuis `code_mode` | **Remplacée par D13** |
+| D10 | 2026-12-06 | Runtime assistant-ui | Runtime custom : `useRemoteThreadListRuntime` + `RemoteThreadListAdapter` + `ThreadHistoryAdapter` (`withFormat`) sur Supabase | **Modifiée par D14** (l'adapter d'historique devient en lecture seule) |
+| D11 | 2026-12-06 | Stockage de la météo | **Pas de table météo dans Supabase**. Appel direct à Open-Meteo, avec le cache HTTP de Next | Validée |
+| D12 | 2026-12-06 | Format du plan | `PLAN.md` en étapes, chacune avec tâches, tests, sortie et limites, à destination de l'IA qui développe | Validée |
+| D13 | 2026-12-06 | Outils | **Pas de Code Mode.** Outils classiques : un outil serveur `show_weather_chart` (lieux, dates, variables en liste blanche, agrégation, type de graphique). Le serveur construit le `ChartSpec` | Validée |
+| D14 | 2026-12-06 | Persistance | **Côté serveur** : le client n'envoie que le dernier message ; `/api/chat` recharge l'historique depuis Supabase, enregistre le message utilisateur, puis le message de l'assistant dans `onEnd` (+ `consumeStream`). Routes threads conservées, messages en lecture seule. Sous réserve du spike (étape 0) | Validée |
+| D15 | 2026-12-06 | Schéma | PK `messages (thread_id, id)` | Validée |
+| D16 | 2026-12-06 | Rendu markdown | Pas de HTML brut (`rehype-raw` interdit), images désactivées, filtre d'URL par défaut, liens `noopener noreferrer nofollow` | Validée |
+| D17 | 2026-12-06 | Coût et quota | v1 : inscriptions fermées + compte de démo, plafonds par requête, consommation enregistrée dans `usage_events` (ajout seul). Quota par utilisateur prévu plus tard, sans changement de schéma | Validée |
+| D18 | 2026-12-06 | Branches | L'édition et la régénération créent des **branches** (pas d'historique linéaire) : le client envoie `parentId`, le serveur reconstruit la branche en remontant `parent_id` (`branchUpTo`) après avoir vérifié que le parent appartient au thread | Validée (remplace « historique linéaire v1 » de D14) |
+| D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | Provisoire |
+| D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | Validée |
+
+---
+
+## Session 1 : cadrage initial (2026-12-06)
+
+**Demande** : écrire un CLAUDE.md / AGENTS.md et un plan de dev « comme le ferait un dev senior », en utilisant assistant-ui.
+
+**Recommandations faites**
+- Construire d'abord une tranche verticale complète (prompt, outil, graphique), puis consolider, puis ajouter les bonus, du plus rentable au moins rentable.
+- Fixer les contrats (schémas zod) avant de coder.
+- Identifier les risques dès le départ :
+  - le LLM se trompe sur les dates relatives : date du jour dans le prompt et revalidation côté serveur ;
+  - limites d'Open-Meteo : J+16, J−92 puis Archive ;
+  - taille des données : résumé seulement pour le modèle, sous-échantillonnage pour le graphique ;
+  - géocodage ambigu : afficher le lieu résolu.
+- **Un seul outil avec la spécification du graphique**, plutôt que deux outils (récupération puis rendu). Les données ne passent pas par les tokens du LLM : plus rapide, moins cher, et pas d'altération des chiffres.
+
+**Livrables** : `CLAUDE.md`, `AGENTS.md` (lien vers CLAUDE.md), `PLAN.md` v1 (avec script de démo et préparation des questions-réponses).
+
+---
+
+## Session 2 : plan centré sur l'agent, passage à Supabase (2026-12-06)
+
+**Demande** : « juste un plan de dev » pour l'IA qui développe (stack, étapes, comment tester chaque étape, limites), avec Supabase.
+
+**Recommandations faites**
+- Chaque étape suit la même structure : objectif, tâches, tests, sortie. On ne passe à l'étape suivante que si tout est vert.
+- Supabase :
+  - Auth en email et mot de passe, plus simple à démontrer et pas soumis à la limite d'envoi d'emails ;
+  - tables `threads` et `messages` avec RLS ;
+  - jamais de clé `service_role` dans l'app ;
+  - un script de test RLS (l'utilisateur B ne voit pas les données de A).
+- Limites à documenter : pause du projet Supabase après 7 jours d'inactivité (le relancer avant la démo), usage non commercial d'Open-Meteo, `maxDuration` sur Vercel.
+
+**Conclusions** : D7 remplacée par D8. Le script de démo et la préparation des questions-réponses sont retirés de PLAN.md.
+
+---
+
+## Session 3 : Code Mode et runtime custom (2026-12-06)
+
+**Demande** : utiliser « la nouveauté Code Mode » (recherche web), et un runtime assistant-ui custom pour gérer les threads et les messages.
+
+**Résultats de la recherche**
+- Code Mode : le LLM écrit un programme JS qui appelle les outils, au lieu de faire les appels un par un.
+- Plusieurs implémentations : AI SDK (`@ai-sdk/code-mode`), Cloudflare (`@cloudflare/codemode`), TanStack AI.
+- Version retenue : celle de l'AI SDK.
+  - Package **expérimental**, Node 22+ seulement (pas Edge).
+  - Bac à sable QuickJS sans `fetch`, `require` ni système de fichiers.
+  - Pas de vérification des types du code généré.
+  - Incompatible avec les outils qui demandent une approbation.
+  - La doc ne montre que `generateText`.
+
+**Recommandations faites**
+- Trois outils appelables **uniquement** depuis `code_mode` : `geocode`, `getWeather`, `showChart`.
+- `showChart` écrit une partie `data-chart` directement dans le flux envoyé au client. Le modèle ne reçoit qu'un résumé de 4 Ko au maximum.
+- Le LLM choisit la forme du graphique via un `ChartSpec` contraint (couvre le bonus de la consigne).
+- **Étape 0, un spike de 30 min**, avec décision go / no-go. En cas d'échec, on revient au seul outil classique (D6).
+- Tests déterministes des programmes Code Mode avec `runCodeMode`, sans LLM : cas normal, ville inconnue, boucle infinie, `fetch` interdit, spec invalide.
+- Sonnet plutôt que Haiku, parce que le modèle doit écrire du JS correct.
+- Runtime custom : `RemoteThreadListAdapter` (threads) et `ThreadHistoryAdapter` avec `withFormat` (messages), montés dans `unstable_Provider`, avec `useChatRuntime` comme runtime de chaque thread.
+
+**Conclusions** : D9 et D10 validées, D6 devient le plan de repli. PLAN.md et CLAUDE.md mis à jour.
+
+**Sources** : [AI SDK Code Mode](https://ai-sdk.dev/docs/ai-sdk-core/code-mode), [@cloudflare/codemode](https://www.npmjs.com/package/@cloudflare/codemode), [TanStack AI Code Mode](https://tanstack.com/blog/tanstack-ai-code-mode), [LeanIX, Code Mode](https://engineering.leanix.net/blog/code-mode/)
+
+---
+
+## Session 4 : stockage de la météo, AI SDK et assistant-ui (2026-12-06)
+
+### Q1. Stocker la météo dans Supabase ou appeler l'API directement ?
+
+**Critères pour trancher**
+
+| Critère | Question à se poser | Ici |
+|---|---|---|
+| Fraîcheur | Les données changent-elles souvent ? | Les prévisions changent à chaque nouvelle exécution du modèle météo (plusieurs fois par jour). L'archive ne change jamais. |
+| Taux de réutilisation | Plusieurs utilisateurs demandent-ils exactement la même chose ? | Faible : n'importe quelle ville et n'importe quelle période. |
+| Latence | Combien coûte un appel ? | Open-Meteo répond en environ 50 à 300 ms, et Supabase n'apporterait pas un gain net. |
+| Coût et quotas | Risque-t-on de dépasser les limites ? | Environ 10 000 appels par jour en gratuit (non commercial), largement assez pour le cas. |
+| Complexité | Que faut-il en plus ? | Table, clé de cache, expiration, invalidation, migrations : du code à défendre pour un faible gain. |
+| Besoin métier | A-t-on besoin d'interroger ou de croiser ces données ? | Pas dans le cas. Oui chez Newable en production (croisement avec la consommation des bâtiments). |
+| Reproductibilité | Faut-il revoir exactement ce qui a été affiché ? | **Déjà couvert** : les points du graphique sont stockés dans le message (`messages.content`). Recharger un chat ne rappelle pas l'API. |
+
+**Recommandation (D11)** : appel direct à Open-Meteo, avec le **cache HTTP de Next** (`fetch` avec `next.revalidate`) :
+- 15 min pour les prévisions ;
+- 24 h (ou plus) pour l'archive ;
+- clé de cache stable : coordonnées arrondies à 2 décimales et dates normalisées.
+
+C'est le juste niveau : pas de données périmées au-delà de 15 min, pas de code en plus, et l'historique des chats est déjà figé dans Supabase.
+
+**Quand une table météo dans Supabase devient pertinente** (à dire en entretien) :
+- usage commercial ou trafic qui dépasse les quotas ;
+- croisement avec les données des bâtiments, par exemple une table `weather_daily(site_id, date, variable, value, source, fetched_at)` remplie par une tâche planifiée pour chaque bâtiment suivi, puis calcul des degrés-jours en SQL ;
+- archive très sollicitée (données immuables, donc cache permanent sans risque) ;
+- besoin d'audit (« quelle prévision avait-on le jour J ? »), qui impose de conserver les versions successives des prévisions.
+
+**Comment mesurer avant de décider** : journaliser chaque appel à Open-Meteo (URL normalisée, latence, présence ou non dans le cache). Si le taux de réutilisation et la latence le justifient, on ajoute la table. Sinon, on n'ajoute rien.
+
+### Q2. Comment l'AI SDK fonctionne avec assistant-ui
+
+```
+Navigateur
+  assistant-ui (primitives Thread, Composer, MessagePrimitive.Parts)
+        ▲ ThreadMessage (format interne d'assistant-ui)
+  @assistant-ui/react-ai-sdk : useChatRuntime
+        │  encapsule useChat (AI SDK UI) et convertit les UIMessage en ThreadMessage
+        │  ajoute : branches, édition, régénération, annulation, liste de threads, adaptateurs d'historique
+  AssistantChatTransport ── POST /api/chat (messages + id du thread) ──┐
+                                                                       │
+Serveur (route Next)                                                   ▼
+  AI SDK Core : streamText({ model, system, messages, tools, stopWhen })
+        │  boucle multi-étapes : appel du modèle, appel d'outil, appel du modèle…
+        ▼
+  flux de messages UI (SSE) composé de parties typées :
+  text-delta · reasoning · tool-input · tool-output · data-* (ex. data-chart) · finish
+        │
+        └──► revient dans le navigateur, où useChat reconstruit les UIMessage et assistant-ui les affiche
+```
+
+- **L'AI SDK (côté serveur)** parle au fournisseur de LLM, exécute les outils et produit un flux standardisé.
+- **L'AI SDK UI (`useChat`)** consomme ce flux et tient l'état des messages (`UIMessage` avec des `parts`).
+- **assistant-ui** se branche sur ce flux via `useChatRuntime`. Il apporte l'UI (des primitives composables), la gestion des threads et la persistance via les adaptateurs. `withFormat` encode les `UIMessage` de l'AI SDK pour les stocker dans `messages.content`.
+- En résumé : l'AI SDK s'occupe du **cerveau et du transport** ; assistant-ui s'occupe de l'**UI et de l'état des conversations**.
+
+### Q3. Avantages de l'AI SDK
+
+- **Indépendant du fournisseur** : passer d'Anthropic à OpenAI ou Mistral se fait en changeant une ligne (`model`). Le code des outils et le streaming ne bougent pas.
+- **Outils typés** avec zod : un seul schéma sert à la description pour le LLM, à la validation à l'exécution et aux types TS.
+- **Protocole de streaming standard** composé de parties typées (texte, raisonnement, outils, data), consommé tel quel par assistant-ui.
+- **Boucle d'agent intégrée** (`stopWhen`, plusieurs étapes), sans orchestration à écrire.
+- **Parties `data-*` personnalisées**, qui permettent d'envoyer les graphiques au client sans passer par le modèle.
+- **Code Mode**, la recherche d'outils, les sorties structurées.
+- **Observabilité** (OpenTelemetry, Langfuse, LangSmith) et utilitaires de test (modèles simulés).
+- Recommandé par la consigne, open source, et fonctionne hors Vercel.
+
+**Inconvénients à assumer**
+- Les API changent beaucoup d'une version à l'autre (v5 → v7, cassantes).
+- L'abstraction prend parfois du retard sur les fonctions propres à un fournisseur.
+- Une couche de plus à comprendre et à défendre.
+
+**Alternative** : SDK Anthropic direct. Plus de contrôle, mais il faudrait réécrire le streaming, la boucle d'outils et le protocole UI.
+
+**Conclusions** : D11 validée. Création de ce journal ; CLAUDE.md demande désormais à l'agent de le tenir à jour.
+
+---
+
+## Session 5 : audit du plan face à la consigne (2026-12-06)
+
+**Demande** : audit du plan par rapport à la consigne, avec avantages et inconvénients du point de vue d'un dev senior : sécurité, performance, maintenabilité, évolutions et intégration.
+
+**Constats principaux** (des recommandations, aucune décision n'est encore prise)
+- Couverture : toutes les exigences et tous les bonus sont couverts. Le risque principal est le **budget de moins de 4 h** : Code Mode expérimental, runtime custom, Supabase, RLS et déploiement, cela fait beaucoup.
+- Proposition d'ordre : déployer dès l'étape 1 et faire le spike Code Mode **sur Vercel** (workers QuickJS en serverless).
+- Sécurité :
+  - ne pas faire confiance à l'historique envoyé par le client : n'envoyer que le dernier message et recharger l'historique depuis Supabase côté serveur ;
+  - persister la réponse de l'assistant **côté serveur** (`onFinish`), et non depuis le client ;
+  - PK `messages` en `(thread_id, id)` ;
+  - inscriptions fermées ou limite simple par utilisateur, pour protéger la clé Anthropic ;
+  - borner la taille de `ChartSpec` (longueur des chaînes, nombre de points avant sous-échantillonnage) ;
+  - variables Open-Meteo en `z.enum`.
+- Justesse des données :
+  - fuseau horaire de l'utilisateur à envoyer par le client (le serveur Vercel est en UTC) ;
+  - alignement des séries entre villes de fuseaux différents ;
+  - sous-échantillonnage : agréger selon la variable (somme pour la pluie, min/max pour la température) ;
+  - `forecast_days=16` inclut aujourd'hui, donc la borne est J+15 : à vérifier ;
+  - axe X catégoriel (classement de villes).
+- Performance :
+  - le cache de données de Next ignore les réponses de plus de 2 Mo (archive en hourly) : forcer `daily` au-delà d'un seuil ;
+  - `maxDuration` de 60 s probablement trop juste ;
+  - afficher la progression du code pendant sa génération ;
+  - éviter la cascade auth → liste des threads → messages.
+- Maintenabilité : réduire le runtime custom (accès direct à Supabase sous RLS, ou persistance côté serveur), et garder `lib/weather` indépendant de Code Mode pour que le repli coûte peu.
+
+**Conclusions** : aucune décision modifiée pour l'instant. Les points ci-dessus restent à trancher avec l'utilisateur.
+
+---
+
+## Session 6 : arbitrages après l'audit (2026-12-06)
+
+**Demande** : appliquer la PK `(thread_id, id)` et le markdown sûr ; prévoir dans l'architecture le futur quota ; expliquer l'option B ; valider la persistance côté serveur ; **abandonner Code Mode** au profit d'outils classiques.
+
+**Vérification de la doc** (AI SDK, guide « message persistence »)
+- Envoi du seul dernier message : `prepareSendMessagesRequest` sur le transport.
+- Côté serveur : `validateUIMessages`, puis `toUIMessageStream({ originalMessages, generateMessageId, onEnd })`. Le guide utilise **`onEnd`**, et non `onFinish`.
+- `result.consumeStream()` garantit que `onEnd` s'exécute si le client se déconnecte.
+- assistant-ui ne documente **que** la persistance faite par le client (`withFormat.append`). Le `append` de premier niveau n'est pas utilisé par `useChatRuntime`. Rien n'est documenté sur l'envoi du dernier message seul ni sur le champ qui porte l'id du thread. D'où le spike de l'étape 0, avec un repli.
+
+**Option B expliquée**
+- On garde les routes `/api/threads` (validation zod, une seule couche d'accès aux données).
+- Le client ne fait plus que lire les messages. `/api/chat` est le seul endroit qui écrit : message utilisateur au début, message de l'assistant dans `onEnd`.
+- Ce qu'on y gagne :
+  - le client ne peut ni fabriquer un faux historique ni écrire n'importe quel JSON en base ;
+  - une réponse n'est pas perdue si l'onglet se ferme ;
+  - la consommation de tokens est enregistrée au même endroit.
+- Ce qu'on y perd : historique linéaire en v1, et un mode d'utilisation d'assistant-ui non documenté (spike).
+
+**Décisions** : D13 à D17 (voir le registre). D9 est remplacée, et D10 modifiée.
+
+**Raisons de D13** : moins de risque (package expérimental, Vercel, JS généré non typé), moins de code à défendre, latence plus faible (le modèle n'écrit pas de programme). On perd les calculs libres, compensés en partie par l'option `aggregate`. Code Mode reste une évolution possible.
+
+**Raisons de D17** : `usage_events` est en ajout seul, sans clé étrangère vers `threads`. L'utilisateur ne peut donc pas remettre son compteur à zéro. Le quota se résumera à une requête SQL et un `429`.
+
+**Livrables** : PLAN.md réécrit (étape 0 devenue un spike de persistance, étape 3 avec l'outil `show_weather_chart`, markdown sûr à l'étape 4, inscriptions fermées à l'étape 5, persistance côté serveur et `usage_events` à l'étape 6, section « Évolution prévue : quota »). CLAUDE.md mis à jour.
+
+---
+
+## Session 7 : initialisation du projet et runtime custom (2026-12-06)
+
+**Demande** : initialiser le repo, assistant-ui et le runtime custom pour pouvoir tester le chat. Les outils météo viendront à l'étape suivante.
+
+**Fait**
+- Installation guidée d'assistant-ui (`setup`), avec Anthropic `claude-sonnet-5-5` et le chat en page entière sur `/`. Template par défaut (Next 16, AI SDK 7, `@assistant-ui/ai-sdk`, oxlint et oxfmt), déplacé à la racine ; `git init`.
+- Le spike de l'étape 0 est validé **par le code source** d'assistant-ui :
+  - `AssistantChatTransport` attend `threadListItem.initialize()` avant chaque envoi et passe le `remoteId` comme `id`, donc pas de course sur le premier message ;
+  - le format stocké `ai-sdk/v6` correspond au `UIMessage` sans son `id`. Le serveur peut donc écrire les messages lui-même, et `withFormat.append` ne fait rien.
+- `/api/chat` :
+  - corps validé par zod `{ id, parentId, message }`, rôle `user` uniquement ;
+  - branche rechargée depuis le store, puis `validateUIMessages` ;
+  - message utilisateur enregistré ;
+  - `streamText` (`instructions`, `maxOutputTokens: 1024`, `stepCountIs(3)`) ;
+  - message de l'assistant enregistré dans `onEnd`, avec `consumeStream()`.
+- Titre du thread : `generateTitle` prend les 40 premiers caractères du premier message et l'enregistre via `PATCH` avant de rendre la main.
+- La garde `request-context.ts` du template (refus des requêtes venant d'une autre origine) est conservée sur toutes les routes qui écrivent.
+- Tests : `branchUpTo` (branches, cycle) et l'aller-retour message ↔ ligne ; prompt avec la date du jour.
+
+**Décisions** : D18 (branches) et D19 (stockage en mémoire provisoire).
+
+**Ajout (même session)** : l'envoi d'un fichier `.md` faisait échouer l'appel au modèle (`AI_UnsupportedFunctionalityError: media type text/markdown`). L'adaptateur de pièces jointes par défaut accepte tout (`accept: "*"`) et n'est pas exporté. Correction (D20) : `lib/chat/attachments.ts` est partagé entre le client et le serveur, le client utilise un adaptateur custom, et `/api/chat` répond `415` avec un message lisible.
