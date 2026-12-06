@@ -1,6 +1,5 @@
+import { MAX_POINTS } from "@/lib/chart/schema";
 import { round } from "./stats";
-
-export const MAX_POINTS = 500;
 
 type Point = {
   x: string;
