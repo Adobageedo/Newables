@@ -223,6 +223,7 @@ Navigateur (assistant-ui)
    - Fusionne les séries sur un axe X commun (temporel ou par catégorie).
    - Affiche `Line`, `Bar`, `Area` ou un mélange (`ComposedChart`), avec 1 ou 2 axes Y et leurs unités.
    - Infobulle, légende dès 2 séries, légende de bas de graphique (`caption`).
+   - **Axes et échelles toujours visibles** (D30) : ligne d'axe et graduations sur X et sur chaque Y, valeurs rondes, un repère par jour et toutes les 6 h en horaire ; titre d'axe avec unité (et fuseau en horaire) ; axe droit à la couleur de sa série ; bascule passé / prévision nommée sur le graphique. Le `ChartSpec` porte donc les titres d'axes.
 2. Dans `MessagePrimitive.Parts`, brancher la partie `data-chart` sur `WeatherChart`. Le composant est chargé avec `next/dynamic` et `ssr: false`, et un squelette de hauteur fixe s'affiche pendant le chargement.
 3. UI de l'outil `show_weather_chart` (`components/weather/weather-tool-ui.tsx`) :
    - en cours : « Récupération des données météo… » avec les lieux et la période demandés ;

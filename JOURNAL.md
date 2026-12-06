@@ -39,6 +39,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D27 | 2026-12-06 | Horaire ou journalier | **Claude choisit.** Le serveur ne corrige que l'impossible (`temperature_max`/`_min` n'existent qu'en journalier) et sous-échantillonne au-delà de 500 points | Validée |
 | D28 | 2026-12-06 | Passé et prévision | Le `ChartSpec` porte `forecastFrom` ; la partie prévision reçoit les hachures ambre. Légende « passé » et non « mesuré » : les jours passés de la Forecast API sont des analyses de modèle, pas des relevés | Validée |
 | D29 | 2026-12-06 | Fuseaux horaires | `timezone=auto` pour chaque lieu, axe en heure locale de chaque lieu, fuseau indiqué dans la légende s'ils diffèrent | Validée |
+| D30 | 2026-12-06 | Axes et échelles | Chaque graphique trace ses axes et leurs échelles : lignes d'axe, graduations aux valeurs rondes, repère par jour (et toutes les 6 h en horaire), titre d'axe avec unité et fuseau, axe droit à la couleur de sa série, bascule passé / prévision écrite sur le graphique. Règle « Readable Scale » dans DESIGN.md | Validée |
 
 ---
 
@@ -381,4 +382,14 @@ Serveur (route Next)                                                   ▼
 - Choix 3 (`forecastFrom`, légende « passé ») et choix 4 (heure locale par lieu) : validés (D28, D29).
 
 **Suite** : artefact de l'interface de l'outil (chargement, graphique, erreurs) avant de coder.
+
+## Session 15 : interface de l'outil (2026-12-06)
+
+**Artefact** : canevas « UI de l'outil météo » (chargement, ligne passé / prévision, barres, deux axes, agrégat par ville, erreurs, avant / après). Validé par l'utilisateur (« parfait »).
+
+**Demandes de l'utilisateur** : titres d'axes en X et Y, échelles visibles, et une meilleure lecture avant / après des périodes.
+
+**Fait** : axes titrés et gradués sur toutes les planches (D30), bascule « ← passé | prévision → » sur le graphique, planche « avant / après » (trois chiffres avant, après, écart ; périodes superposées jour par jour ; écart ombré ; infobulle à deux valeurs).
+
+**En attente** : ajout de `periods` (1 ou 2 plages de même durée) au contrat de l'outil pour la comparaison de périodes.
 
