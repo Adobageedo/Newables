@@ -1,6 +1,6 @@
 # Plan de dev : Weather Chat (cas technique Newable)
 
-Plan d'exécution pour l'agent IA qui développe. Les règles de code sont dans [CLAUDE.md](CLAUDE.md) et le cahier des charges dans [consigne.md](consigne.md). Les décisions et leurs raisons sont dans [JOURNAL.md](JOURNAL.md).
+Plan d'exécution pour l'agent IA qui développe. Les règles de code sont dans [CLAUDE.md](CLAUDE.md), le cahier des charges dans [consigne.md](consigne.md), le produit dans [PRODUCT.md](PRODUCT.md) et le design system (identité Newable) dans [DESIGN.md](DESIGN.md). Les décisions et leurs raisons sont dans [JOURNAL.md](JOURNAL.md).
 
 **Règles pour l'agent**
 - Une étape à la fois. On ne passe à la suivante que lorsque **tous les tests de l'étape** sont verts.
@@ -216,7 +216,11 @@ Navigateur (assistant-ui)
 **Objectif** : les graphiques s'affichent dans le fil, et le texte du modèle s'affiche sans risque.
 
 **Tâches**
-1. `components/weather/weather-chart.tsx` : composant pur `(spec: ChartSpec)`.
+1. `components/weather/weather-chart.tsx` : composant pur `(spec: ChartSpec)`, **selon DESIGN.md** :
+   - couleurs des séries `--chart-1` à `--chart-5` dans l'ordre (vert ink, vert, ambre signal, olive, vert profond), jamais de couleur codée en dur ;
+   - **geste signature** : la partie *prévision* d'une série est marquée par les hachures ambre diagonales du logo, la partie *mesurée* en trait plein ; le `ChartSpec` porte donc la date de bascule mesure → prévision ;
+   - légende de bas de graphique (lieu retenu, période, source) en JetBrains Mono, chiffres tabulaires ;
+   - cadre `bg-card`, `rounded-lg`, `shadow-soft` ; libellés en français.
    - Fusionne les séries sur un axe X commun (temporel ou par catégorie).
    - Affiche `Line`, `Bar`, `Area` ou un mélange (`ComposedChart`), avec 1 ou 2 axes Y et leurs unités.
    - Infobulle, légende dès 2 séries, légende de bas de graphique (`caption`).
@@ -233,7 +237,7 @@ Navigateur (assistant-ui)
 5. Performance :
    - `React.memo` sur le graphique, pour que les tokens qui arrivent en streaming ne refassent pas le rendu des anciens graphiques ;
    - animations désactivées au-delà de 200 points.
-6. Suggestions sur l'écran vide, reprenant les exemples de la consigne.
+6. ~~Suggestions sur l'écran vide~~ : fait (étape design, D21).
 
 **Tests**
 - Unitaire : `mergeSeries()` (2 séries décalées dans le temps donnent des lignes alignées, avec `null` aux trous ; axe par catégorie).

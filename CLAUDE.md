@@ -2,6 +2,8 @@
 
 Weather chat: a chat page where the user asks an LLM about live weather in plain language and gets the answer back as a **chart inside the conversation**. This is a tech case for Newable. The brief is in [consigne.md](consigne.md). **Follow [PLAN.md](PLAN.md) step by step**: each step lists its tests and exit criteria. Design decisions and their reasons are in [JOURNAL.md](JOURNAL.md). **Append every new decision, or any change to an existing one, to JOURNAL.md** (decision log plus a session entry, in French).
 
+**Design**: the UI follows Newable's own identity (extracted from newable.energy). Product truth is in [PRODUCT.md](PRODUCT.md), the design system (tokens, type, components, rules) in [DESIGN.md](DESIGN.md). Read DESIGN.md before any UI change.
+
 > The code will be **demoed and defended live** in front of the CTO. Keep it small and readable, and make sure every line can be explained. Choose the boring, obvious solution over a clever one.
 
 ## Stack
@@ -96,6 +98,7 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 - Keep pure logic in `lib/`, free of React and Next imports, and unit-test it there.
 - Server-only code (`lib/weather/*`, the route) never gets imported by client components. Use `import "server-only"` where relevant.
 - Components stay small; client components only where interactivity is needed.
+- UI: **French** copy. Colours, fonts, radius and shadows only through the tokens in `app/globals.css` (documented in DESIGN.md); no hard-coded hex or oklch values in components. Charts use `--chart-1..5` in order; a forecast segment is marked with the amber hatching (DESIGN.md, signature move). No eyebrow label above headings.
 - Supabase: RLS on every table; the app only uses the anon/publishable key with the user's session. **Never** the `service_role` key. Schema changes only go through `supabase/migrations/`, followed by `supabase gen types`.
 - Do not edit generated `components/assistant-ui/*` unless it is needed; compose around them.
 - No new dependency without a reason that can be stated in one line.

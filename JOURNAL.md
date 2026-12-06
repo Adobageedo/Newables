@@ -28,6 +28,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D18 | 2026-12-06 | Branches | L'édition et la régénération créent des **branches** (pas d'historique linéaire) : le client envoie `parentId`, le serveur reconstruit la branche en remontant `parent_id` (`branchUpTo`) après avoir vérifié que le parent appartient au thread | Validée (remplace « historique linéaire v1 » de D14) |
 | D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | Provisoire |
 | D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | Validée |
+| D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
 
 ---
 
@@ -256,3 +257,32 @@ Serveur (route Next)                                                   ▼
 **Décisions** : D18 (branches) et D19 (stockage en mémoire provisoire).
 
 **Ajout (même session)** : l'envoi d'un fichier `.md` faisait échouer l'appel au modèle (`AI_UnsupportedFunctionalityError: media type text/markdown`). L'adaptateur de pièces jointes par défaut accepte tout (`accept: "*"`) et n'est pas exporté. Correction (D20) : `lib/chat/attachments.ts` est partagé entre le client et le serveur, le client utilise un adaptateur custom, et `/api/chat` répond `415` avec un message lisible.
+
+---
+
+## Session 8 : design system Newable (2026-12-06)
+
+**Demande** : extraire un design system de https://www.newable.energy et l'appliquer au projet et aux documents (PLAN, CLAUDE/AGENTS), avec un style généralisé, comme le ferait un dev senior.
+
+**Extraction** : le site est un thème shadcn sous Tailwind v4. Les tokens viennent directement de sa feuille de style (`:root` et `.dark`) :
+- fond crème `oklch(97.4% .01 81.8)` ;
+- vert ink `oklch(26.9% .052 165.7)` pour le texte et les surfaces sombres ;
+- ambre signal `oklch(80.4% .109 64.3)` ;
+- palette de graphiques en 5 teintes, ombres `soft` et `lift` teintées ink, rayon 0,5 rem ;
+- polices : Space Grotesk (titres, -0,025em), DM Sans (texte), JetBrains Mono (données).
+
+**Questions posées** (réponses de l'utilisateur) :
+- cible : clients de Newable (gestionnaires d'énergie de bâtiments tertiaires), avec une démo au CTO ;
+- UI en **français** ;
+- **logo Newable** utilisé (fichiers du site, source notée dans `public/brand/SOURCE.md`).
+
+**Appliqué**
+- Tokens dans `app/globals.css`. Les polices passent par `next/font` (attention : `@theme inline` n'émet pas `--font-display` comme variable, d'où la référence directe à `--font-space-grotesk`).
+- Rail latéral en **îlot ink** : `[data-sidebar="sidebar"]` redéfinit les tokens `muted`, `accent` et `border`, comme les sections `.dark` du site. Il porte le logo blanc et, en pied, la source des données (Open-Meteo) en mono.
+- Écran d'accueil en français (titre en Space Grotesk), trois suggestions reprenant les exemples de la consigne, titre du thread dans l'en-tête, libellés des composants traduits, messages d'erreur du serveur en français, favicon Newable.
+- Règles retenues :
+  - pas d'étiquette au-dessus des titres (le site marketing en utilise, pas l'app) ;
+  - l'ambre reste rare : sélection, soulignement de lien, et prévision dans les graphiques.
+- Vérification : captures desktop (1440) et mobile (iPhone 13) via Playwright avec le Chrome local, aucun débordement horizontal, titres bien en Space Grotesk, détecteur de design sans alerte.
+
+**Documents** : `PRODUCT.md` (vérité produit), `DESIGN.md` (design system), renvois depuis CLAUDE.md et PLAN.md. L'étape 4 du plan applique désormais les tokens et le geste signature au composant de graphique.

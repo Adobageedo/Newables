@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: Newable · Assistant météo",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink Green",
+        "canonical": "oklch(26.9% 0.052 165.7)",
+        "tonalRamp": [
+          "oklch(15% 0.031 165.7)",
+          "oklch(26.9% 0.052 165.7)",
+          "oklch(38% 0.052 165.7)",
+          "oklch(50% 0.052 165.7)",
+          "oklch(62% 0.047 165.7)",
+          "oklch(74% 0.036 165.7)",
+          "oklch(86% 0.023 165.7)",
+          "oklch(95% 0.01 165.7)"
+        ]
+      },
+      "signal": {
+        "role": "secondary",
+        "displayName": "Signal Amber",
+        "canonical": "oklch(80.4% 0.109 64.3)",
+        "tonalRamp": [
+          "oklch(15% 0.065 64.3)",
+          "oklch(26.9% 0.109 64.3)",
+          "oklch(38% 0.109 64.3)",
+          "oklch(50% 0.109 64.3)",
+          "oklch(62% 0.098 64.3)",
+          "oklch(74% 0.076 64.3)",
+          "oklch(86% 0.049 64.3)",
+          "oklch(95% 0.022 64.3)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "oklch(97.4% 0.01 81.8)",
+        "tonalRamp": [
+          "oklch(15% 0.01 81.8)",
+          "oklch(26.9% 0.016 81.8)",
+          "oklch(38% 0.016 81.8)",
+          "oklch(50% 0.016 81.8)",
+          "oklch(62% 0.014 81.8)",
+          "oklch(74% 0.011 81.8)",
+          "oklch(86% 0.007 81.8)",
+          "oklch(95% 0.003 81.8)"
+        ]
+      },
+      "cream-card": {
+        "role": "neutral",
+        "displayName": "Cream Card",
+        "canonical": "oklch(98.8% 0.006 81.8)"
+      },
+      "cream-surface": {
+        "role": "neutral",
+        "displayName": "Cream Surface",
+        "canonical": "oklch(94.7% 0.014 81.8)"
+      },
+      "cream-muted": {
+        "role": "neutral",
+        "displayName": "Cream Muted",
+        "canonical": "oklch(94% 0.012 81.8)"
+      },
+      "cream-line": {
+        "role": "neutral",
+        "displayName": "Cream Line",
+        "canonical": "oklch(90% 0.016 81.8)"
+      },
+      "ink-raised": {
+        "role": "neutral",
+        "displayName": "Ink Raised",
+        "canonical": "oklch(31% 0.05 165.7)"
+      },
+      "ink-muted-text": {
+        "role": "neutral",
+        "displayName": "Ink Muted Text",
+        "canonical": "oklch(47% 0.038 165.7)"
+      },
+      "ink-ring": {
+        "role": "neutral",
+        "displayName": "Ink Ring",
+        "canonical": "oklch(45% 0.06 165.7)"
+      },
+      "rail-muted-text": {
+        "role": "neutral",
+        "displayName": "Rail Muted Text",
+        "canonical": "oklch(78% 0.03 120)"
+      },
+      "rail-line": {
+        "role": "neutral",
+        "displayName": "Rail Line",
+        "canonical": "oklch(100% 0 0 / 0.12)"
+      },
+      "destructive": {
+        "role": "error",
+        "displayName": "Destructive",
+        "canonical": "oklch(57.7% 0.245 27.325)"
+      },
+      "chart-1-ink": {
+        "role": "data",
+        "displayName": "Series 1 Ink",
+        "canonical": "oklch(26.9% 0.052 165.7)"
+      },
+      "chart-2-green": {
+        "role": "data",
+        "displayName": "Series 2 Green",
+        "canonical": "oklch(52% 0.075 160)"
+      },
+      "chart-3-signal": {
+        "role": "data",
+        "displayName": "Series 3 Signal",
+        "canonical": "oklch(80.4% 0.109 64.3)"
+      },
+      "chart-4-olive": {
+        "role": "data",
+        "displayName": "Series 4 Olive",
+        "canonical": "oklch(68% 0.08 120)"
+      },
+      "chart-5-deep-green": {
+        "role": "data",
+        "displayName": "Series 5 Deep Green",
+        "canonical": "oklch(40% 0.05 165)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Empty-state heading only; 1.875rem below sm, 2.25rem from sm."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Message text, welcome paragraph (max 60ch), composer input."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Rail items, suggestions, breadcrumb, menus."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Thread-group dates in the rail."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Provenance lines, source footer, axis values; tabular numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-soft",
+        "value": "0 1px 2px oklch(26.9% 0.052 165.7 / 0.06), 0 12px 32px -18px oklch(26.9% 0.052 165.7 / 0.35)",
+        "purpose": "Resting cards; the upcoming chart container."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 2px 4px oklch(26.9% 0.052 165.7 / 0.06), 0 28px 60px -30px oklch(26.9% 0.052 165.7 / 0.5)",
+        "purpose": "Floating layers: popovers, dialogs, hovered chart."
+      }
+    ],
+    "motion": [
+      {
+        "name": "enter-fade",
+        "value": "fade-in + slide-in-from-bottom-1, 150-200ms",
+        "purpose": "Messages, welcome and suggestions on entry; off under prefers-reduced-motion."
+      },
+      {
+        "name": "state-color",
+        "value": "transition-colors ~150ms",
+        "purpose": "Hover fills on rows, suggestions, icon buttons."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Rail",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Ink shell rail: logo, new chat, search, threads by date, mono source footer.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-rail-brand\"><strong>newable</strong><span>Assistant météo</span></div><button class=\"ds-rail-item ds-rail-new\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 5v14M5 12h14\"/></svg>Nouvelle conversation</button><div class=\"ds-rail-group\">Aujourd'hui</div><a class=\"ds-rail-item is-active\" href=\"#\">Températures à Lyon</a><a class=\"ds-rail-item\" href=\"#\">Pluie à Paris et Marseille</a><p class=\"ds-rail-foot\">Données <a href=\"#\">Open-Meteo</a><br>Prévisions J+16 · historique</p></nav>",
+      "css": ".ds-rail{font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;background:var(--sidebar,oklch(26.9% 0.052 165.7));color:oklch(97.4% 0.01 81.8);width:256px;padding:20px 8px 12px;display:flex;flex-direction:column;gap:2px}.ds-rail-brand{display:flex;flex-direction:column;gap:4px;padding:0 8px 16px}.ds-rail-brand strong{font-family:var(--font-space-grotesk),sans-serif;font-size:24px;letter-spacing:-0.025em}.ds-rail-brand span{font-size:14px;opacity:.7}.ds-rail-item{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:6px;font-size:14px;color:inherit;text-decoration:none;background:none;border:0;text-align:start;cursor:pointer;transition:background-color .15s}.ds-rail-item:hover,.ds-rail-item.is-active{background:oklch(31% 0.05 165.7)}.ds-rail-item:focus-visible{outline:1px solid oklch(62% 0.06 160)}.ds-rail-group{font-size:12px;font-weight:500;color:oklch(78% 0.03 120);padding:12px 10px 4px}.ds-rail-foot{font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums;font-size:12px;line-height:20px;opacity:.7;border-top:1px solid oklch(100% 0 0 / 0.12);margin:16px -8px 0;padding:12px 16px 0}.ds-rail-foot a{color:oklch(97.4% 0.01 81.8);text-decoration:underline;text-decoration-color:oklch(80.4% 0.109 64.3);text-underline-offset:4px}.ds-rail-foot a:hover{text-decoration-thickness:2px}"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Message input with attach and round ink send button.",
+      "html": "<div class=\"ds-composer\"><textarea rows=\"1\" placeholder=\"Une question sur la météo d'un lieu, d'une période…\"></textarea><div class=\"ds-composer-actions\"><button class=\"ds-icon-btn\" aria-label=\"Joindre\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-send\" aria-label=\"Envoyer\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 19V5M5 12l7-7 7 7\"/></svg></button></div></div>",
+      "css": ".ds-composer{font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:16px;border:1px solid oklch(26.9% 0.052 165.7 / 0.1);background:color-mix(in oklab,oklch(94% 0.012 81.8) 30%,transparent);transition:border-color .15s;max-width:44rem}.ds-composer:focus-within{border-color:oklch(26.9% 0.052 165.7 / 0.25)}.ds-composer textarea{border:0;background:transparent;resize:none;outline:none;font:inherit;font-size:16px;line-height:24px;padding:4px 10px;min-height:40px;color:oklch(26.9% 0.052 165.7)}.ds-composer textarea::placeholder{color:oklch(47% 0.038 165.7 / 0.6)}.ds-composer-actions{display:flex;justify-content:space-between;align-items:center}.ds-icon-btn{background:none;border:0;color:oklch(47% 0.038 165.7);width:28px;height:28px;border-radius:999px;display:grid;place-items:center;cursor:pointer}.ds-icon-btn:hover{background:oklch(94% 0.014 81.8);color:oklch(26.9% 0.052 165.7)}.ds-send{width:28px;height:28px;border-radius:999px;border:0;background:oklch(26.9% 0.052 165.7);color:oklch(97.4% 0.01 81.8);display:grid;place-items:center;cursor:pointer}.ds-send:focus-visible,.ds-icon-btn:focus-visible{outline:2px solid oklch(45% 0.06 165.7);outline-offset:2px}.ds-send:disabled{opacity:.5}"
+    },
+    {
+      "name": "Starter prompt",
+      "kind": "chip",
+      "refersTo": "suggestion",
+      "description": "Plain-list starter prompt under the composer on an empty thread.",
+      "html": "<button class=\"ds-suggestion\"><span class=\"ds-suggestion-title\">Températures à Lyon</span> <span class=\"ds-suggestion-desc\">cette semaine</span></button>",
+      "css": ".ds-suggestion{font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;display:block;width:100%;text-align:start;font-size:14px;padding:8px;border:0;border-radius:6px;background:none;cursor:pointer;transition:background-color .15s}.ds-suggestion:hover{background:oklch(26.9% 0.052 165.7 / 0.03)}.ds-suggestion:focus-visible{outline:none;box-shadow:0 0 0 1px oklch(45% 0.06 165.7 / 0.5)}.ds-suggestion-title{color:oklch(26.9% 0.052 165.7)}.ds-suggestion-desc{color:oklch(47% 0.038 165.7)}"
+    },
+    {
+      "name": "User message",
+      "kind": "card",
+      "refersTo": "user-message",
+      "description": "Right-aligned cream-muted bubble.",
+      "html": "<div class=\"ds-user-msg\">Comment vont évoluer les températures à Lyon cette semaine ?</div>",
+      "css": ".ds-user-msg{font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;margin-inline-start:auto;max-width:85%;width:fit-content;background:oklch(94% 0.012 81.8);color:oklch(26.9% 0.052 165.7);border-radius:16px;padding:8px 16px;font-size:16px;line-height:1.625}"
+    },
+    {
+      "name": "Provenance line",
+      "kind": "custom",
+      "refersTo": "provenance-line",
+      "description": "Signature: source, resolved place and period in mono under any data.",
+      "html": "<p class=\"ds-provenance\">Open-Meteo · Lyon, FR (45.76, 4.84) · 07–13 déc. 2026</p>",
+      "css": ".ds-provenance{font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums;font-size:12px;line-height:20px;color:oklch(47% 0.038 165.7);margin:0}"
+    },
+    {
+      "name": "Chart card (forecast hatching)",
+      "kind": "card",
+      "refersTo": "provenance-line",
+      "description": "Upcoming chart container: soft ink shadow, solid measured line, amber diagonal hatching over the forecast range.",
+      "html": "<figure class=\"ds-chart\"><svg viewBox=\"0 0 300 120\" width=\"100%\" height=\"120\"><defs><pattern id=\"ds-hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"2\" height=\"6\" fill=\"oklch(80.4% 0.109 64.3)\"/></pattern></defs><rect x=\"180\" y=\"0\" width=\"120\" height=\"120\" fill=\"url(#ds-hatch)\" opacity=\"0.35\"/><polyline points=\"0,80 40,70 80,74 120,55 180,50\" fill=\"none\" stroke=\"oklch(26.9% 0.052 165.7)\" stroke-width=\"2\"/><polyline points=\"180,50 220,40 260,52 300,45\" fill=\"none\" stroke=\"oklch(26.9% 0.052 165.7)\" stroke-width=\"2\"/></svg><figcaption>Open-Meteo · Lyon · mesuré 07–10 déc. · prévision 11–13 déc.</figcaption></figure>",
+      "css": ".ds-chart{margin:0;background:oklch(98.8% 0.006 81.8);border-radius:8px;padding:16px;box-shadow:0 1px 2px oklch(26.9% 0.052 165.7 / 0.06),0 12px 32px -18px oklch(26.9% 0.052 165.7 / 0.35);transition:box-shadow .2s}.ds-chart:hover{box-shadow:0 2px 4px oklch(26.9% 0.052 165.7 / 0.06),0 28px 60px -30px oklch(26.9% 0.052 165.7 / 0.5)}.ds-chart figcaption{font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums;font-size:12px;color:oklch(47% 0.038 165.7);margin-top:8px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Verifiable Answer",
+    "overview": "This is Newable's own identity (taken from newable.energy, a shadcn / Tailwind v4 theme) applied to a working chat screen. The world lends type, palette, density and one signature move; it never lends marketing layout or controls. The screen is a calm cream workspace beside an ink-green rail, and it refuses the grey template chat: every neutral is warm cream, every text color is ink green.\n\nThe voice of newable.energy is \"économies vérifiables\", and the visual system carries it as traceability. Whatever the app shows, data or a claim about data, sits next to its source, resolved place and period, set in monospace. Amber, the sun of the logo, is rare: it marks what must be noticed (selection, the source link, the forecast part of a series).\n\nDensity is operational: 14px list rows, 32px rail items, one 44rem reading column. Motion is limited to short fades on entry (150 to 200ms) and is disabled under reduced motion. The UI language is French.",
+    "keyCharacteristics": [
+      "Cream ground, ink-green text and rail, amber used sparingly.",
+      "Space Grotesk headings, DM Sans text, JetBrains Mono for data and provenance with tabular numerals.",
+      "The rail is an ink island that re-scopes the generic tokens.",
+      "Provenance (source, place, period) is always visible, always in mono.",
+      "Gently curved corners (8px base), soft ink-tinted shadows, no hard edges or offsets."
+    ],
+    "rules": [
+      {
+        "name": "The Sun Is Rare Rule",
+        "body": "Amber marks only what must be noticed: selection, the source link, the forecast. Never a fill for buttons, headers or large areas.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Grey Rule",
+        "body": "No neutral grey anywhere. Neutrals are cream (hue 81.8), dark tones are ink green (hue 165.7). A new component reaches for the tokens, never for Tailwind's `gray`, `zinc` or `amber-500`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Island Rule",
+        "body": "The rail is ink. `[data-sidebar=\"sidebar\"]` re-scopes `--foreground`, `--muted`, `--muted-foreground`, `--accent`, `--border`, `--input` and `--ring` to their ink values, like the `.dark` sections of newable.energy, so generic components (search, thread list, buttons) work inside it unchanged. Portalled popovers keep the page tokens.",
+        "section": "colors"
+      },
+      {
+        "name": "The Facts In Mono Rule",
+        "body": "Sources, resolved places, periods, dates and numeric values are JetBrains Mono with `tabular-nums`. Prose is never mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "No eyebrow or kicker label above a heading. The marketing site uses `.text-eyebrow`; the app does not.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ink Shadow Rule",
+        "body": "Shadows are ink-tinted and blurred. No black shadows, no hard offset shadows.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Measured Versus Forecast Rule",
+        "body": "The measured part of a series is a solid line; the forecast part of the same series is marked with the logo's diagonal amber hatching (a hatched band or pattern fill behind the forecast range, in `signal`). The boundary is today; the two parts never share a treatment.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** use the tokens (`bg-background`, `text-foreground`, `text-muted-foreground`, `border`, `--chart-n`, `shadow-soft`) for every new component.",
+      "**Do** set sources, places, periods and values in JetBrains Mono with tabular numerals.",
+      "**Do** keep amber for selection, source links and forecast marking only.",
+      "**Do** keep all UI copy in French, plain and factual, no emoji.",
+      "**Do** use Newable's own logo files from `public/brand` (owned by Newable, see `public/brand/SOURCE.md`)."
+    ],
+    "donts": [
+      "**Don't** use neutral greys or raw Tailwind palette colors (`gray-*`, `amber-500`, `red-200`).",
+      "**Don't** put an eyebrow or kicker label above a heading.",
+      "**Don't** fill buttons, headers or large surfaces with amber.",
+      "**Don't** use black or hard offset shadows.",
+      "**Don't** draw forecast and measured data with the same line treatment."
+    ]
+  }
+}
