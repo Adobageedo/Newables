@@ -115,6 +115,17 @@ Density is operational: 14px list rows, 32px rail items, one 44rem reading colum
 - Provenance (source, place, period) is always visible, always in mono.
 - Gently curved corners (8px base), soft ink-tinted shadows, no hard edges or offsets.
 
+### Where styles live
+
+| File | Role |
+|---|---|
+| `app/styles/tokens.css` | **The only file with raw values**: `:root`, `.dark` and the rail's ink island |
+| `app/globals.css` | Wiring only (`var(--…)`): Tailwind imports, `@theme inline` mapping tokens to utilities, semantic utilities (`text-data`), base styles |
+| `app/fonts.ts` | The three `next/font` declarations, exported as `fontVariables` for `<body>` |
+| `lib/chart/palette.ts` | Chart series colours for TypeScript, as `var(--chart-n)` references |
+
+Components use Tailwind token classes (`bg-surface`, `text-ink-muted`, `text-data`) and never raw values. `lib/design/no-raw-colors.test.ts` fails on any hex, `oklch()`/`rgb()`/`hsl()` or Tailwind palette hue (`text-red-500`…) outside `tokens.css`; black and white stay allowed for scrims. A repeated class list becomes a named `@utility` in `globals.css`.
+
 ## Colors
 
 A warm, two-family palette: cream neutrals and ink greens, with one amber signal.

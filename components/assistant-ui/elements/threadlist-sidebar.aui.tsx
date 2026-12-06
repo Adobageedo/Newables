@@ -34,7 +34,7 @@ export function ThreadListSidebar({
       </SidebarContent>
       {props.collapsible !== "none" && <SidebarRail />}
       <SidebarFooter className="aui-sidebar-footer border-sidebar-border border-t px-4 py-3">
-        <p className="text-sidebar-foreground/70 font-mono text-xs leading-5">
+        <p className="text-sidebar-foreground/70 text-data">
           Données{" "}
           <a
             href="https://open-meteo.com"

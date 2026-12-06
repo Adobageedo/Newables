@@ -29,6 +29,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D19 | 2026-12-06 | Stockage provisoire | Stockage **en mémoire** derrière l'interface `ChatRepo` jusqu'à l'étape Supabase (pas de Docker en local, pas encore de projet Supabase) | Provisoire |
 | D20 | 2026-12-06 | Pièces jointes | Seuls les types lus par Anthropic sont acceptés (JPEG, PNG, GIF, WebP, PDF) : filtre dans le sélecteur de fichiers (adaptateur custom) et refus `415` côté serveur, avec un message en texte simple affiché dans le fil | Validée |
 | D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
+| D22 | 2026-12-06 | Organisation des styles | Une seule source de valeurs : `app/styles/tokens.css`. `app/globals.css` ne fait que le branchement (`var(--…)` vers les utilitaires Tailwind, utilitaire sémantique `text-data`, styles de base), les polices sont dans `app/fonts.ts` et la palette des graphiques côté TS dans `lib/chart/palette.ts` (références `var(--chart-n)`). Un test échoue si une couleur brute apparaît ailleurs | Validée |
 
 ---
 
@@ -286,3 +287,20 @@ Serveur (route Next)                                                   ▼
 - Vérification : captures desktop (1440) et mobile (iPhone 13) via Playwright avec le Chrome local, aucun débordement horizontal, titres bien en Space Grotesk, détecteur de design sans alerte.
 
 **Documents** : `PRODUCT.md` (vérité produit), `DESIGN.md` (design system), renvois depuis CLAUDE.md et PLAN.md. L'étape 4 du plan applique désormais les tokens et le geste signature au composant de graphique.
+
+## Session 9 : organisation des styles (2026-12-06)
+
+**Demande** : regrouper la gestion du style dans un ou deux fichiers, que tout le reste importe.
+
+**Recommandation retenue** : séparer les **valeurs** du **branchement**, sans multiplier les fichiers.
+- `app/styles/tokens.css` : seul fichier avec des valeurs brutes (couleurs, ombres, rayon, `.dark`, îlot ink du rail). Deux nouveaux tokens : `--selection` et `--scrollbar` (le rail redéfinit ce dernier).
+- `app/globals.css` : importe Tailwind et `tokens.css`, mappe les tokens en utilitaires (`@theme inline`), définit l'utilitaire `text-data` (mono, xs, chiffres tabulaires) et les styles de base. Plus aucune valeur `oklch` dedans.
+- `app/fonts.ts` : les trois polices `next/font` (Next impose du TypeScript pour elles), exportées en `fontVariables`.
+- `lib/chart/palette.ts` : couleurs des séries pour Recharts, en `var(--chart-n)`, donc le thème sombre suit sans code.
+
+**Garde-fou** : `lib/design/no-raw-colors.test.ts` parcourt `app/`, `components/` et `lib/` et échoue sur un hex, un `oklch()`/`rgb()`/`hsl()` ou une teinte de palette Tailwind (`text-blue-500`…) hors de `tokens.css`. Noir et blanc restent permis (voiles des modales). Vérifié avec un fichier sonde volontairement fautif.
+
+**Nettoyage** : `surfaces.tsx` utilisait `text-blue-500` et `text-[11px]`, remplacés par `text-primary` et `text-data` ; le pied du rail utilise `text-data`.
+
+**Écarté** : un fichier TS de tokens générant le CSS (outil de build en plus pour un gain nul ici), ou des CSS modules par composant (contraire au modèle shadcn/Tailwind du projet).
+

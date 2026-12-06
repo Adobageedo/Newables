@@ -98,7 +98,7 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 - Keep pure logic in `lib/`, free of React and Next imports, and unit-test it there.
 - Server-only code (`lib/weather/*`, the route) never gets imported by client components. Use `import "server-only"` where relevant.
 - Components stay small; client components only where interactivity is needed.
-- UI: **French** copy. Colours, fonts, radius and shadows only through the tokens in `app/globals.css` (documented in DESIGN.md); no hard-coded hex or oklch values in components. Charts use `--chart-1..5` in order; a forecast segment is marked with the amber hatching (DESIGN.md, signature move). No eyebrow label above headings.
+- UI: **French** copy. Colours, radius and shadows are defined once in `app/styles/tokens.css` (the only file with raw values; `app/globals.css` maps them to Tailwind utilities, fonts live in `app/fonts.ts`). Components use token classes only: a test (`lib/design/no-raw-colors.test.ts`) fails on any hex, oklch or Tailwind palette hue elsewhere. Charts use `--chart-1..5` in order; a forecast segment is marked with the amber hatching (DESIGN.md, signature move). No eyebrow label above headings.
 - Supabase: RLS on every table; the app only uses the anon/publishable key with the user's session. **Never** the `service_role` key. Schema changes only go through `supabase/migrations/`, followed by `supabase gen types`.
 - Do not edit generated `components/assistant-ui/*` unless it is needed; compose around them.
 - No new dependency without a reason that can be stated in one line.

@@ -1,6 +1,11 @@
+/*
+ * Style entry point: Tailwind, the design tokens (app/styles/tokens.css) and
+ * their mapping to utilities. No raw values here, only var(--...).
+ */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "tw-shimmer";
+@import "./styles/tokens.css";
 
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
@@ -97,101 +102,14 @@
 }
 
 /*
- * Newable design tokens, taken from https://www.newable.energy (see DESIGN.md).
- * Ink = deep green, the brand's text and dark surfaces. Signal = amber, the
- * brand's sun mark: used sparingly, for what must be noticed. Cream = ground.
+ * Semantic utilities: repeated patterns get one name instead of a class list.
+ * text-data: values, dates, sources, provenance (DESIGN.md "Facts in mono").
  */
-:root {
-  --radius: 0.5rem;
-  --background: oklch(97.4% 0.01 81.8);
-  --foreground: oklch(26.9% 0.052 165.7);
-  --card: oklch(98.8% 0.006 81.8);
-  --card-foreground: oklch(26.9% 0.052 165.7);
-  --popover: oklch(98.8% 0.006 81.8);
-  --popover-foreground: oklch(26.9% 0.052 165.7);
-  --primary: oklch(26.9% 0.052 165.7);
-  --primary-foreground: oklch(97.4% 0.01 81.8);
-  --secondary: oklch(94% 0.014 81.8);
-  --secondary-foreground: oklch(26.9% 0.052 165.7);
-  --muted: oklch(94% 0.012 81.8);
-  --muted-foreground: oklch(47% 0.038 165.7);
-  --accent: oklch(94% 0.014 81.8);
-  --accent-foreground: oklch(26.9% 0.052 165.7);
-  --signal: oklch(80.4% 0.109 64.3);
-  --signal-foreground: oklch(26.9% 0.052 165.7);
-  --ink: oklch(26.9% 0.052 165.7);
-  --ink-foreground: oklch(97.4% 0.01 81.8);
-  --ink-muted: oklch(76% 0.03 130);
-  --surface: oklch(94.7% 0.014 81.8);
-  --surface-foreground: oklch(26.9% 0.052 165.7);
-  --destructive: oklch(57.7% 0.245 27.325);
-  --border: oklch(90% 0.016 81.8);
-  --input: oklch(90% 0.016 81.8);
-  --ring: oklch(45% 0.06 165.7);
-  /* Data series, in order: ink, green, signal, olive, deep green */
-  --chart-1: oklch(26.9% 0.052 165.7);
-  --chart-2: oklch(52% 0.075 160);
-  --chart-3: oklch(80.4% 0.109 64.3);
-  --chart-4: oklch(68% 0.08 120);
-  --chart-5: oklch(40% 0.05 165);
-  --elevation-soft:
-    0 1px 2px oklch(26.9% 0.052 165.7 / 0.06),
-    0 12px 32px -18px oklch(26.9% 0.052 165.7 / 0.35);
-  --elevation-lift:
-    0 2px 4px oklch(26.9% 0.052 165.7 / 0.06),
-    0 28px 60px -30px oklch(26.9% 0.052 165.7 / 0.5);
-  /* The shell rail is ink, like the dark sections of newable.energy */
-  --sidebar: oklch(26.9% 0.052 165.7);
-  --sidebar-foreground: oklch(97.4% 0.01 81.8);
-  --sidebar-primary: oklch(80.4% 0.109 64.3);
-  --sidebar-primary-foreground: oklch(26.9% 0.052 165.7);
-  --sidebar-accent: oklch(31% 0.05 165.7);
-  --sidebar-accent-foreground: oklch(97.4% 0.01 81.8);
-  --sidebar-border: oklch(100% 0 0 / 0.12);
-  --sidebar-ring: oklch(62% 0.06 160);
-}
-
-.dark {
-  --background: oklch(21% 0.045 165.7);
-  --foreground: oklch(97.4% 0.01 81.8);
-  --card: oklch(26.9% 0.052 165.7);
-  --card-foreground: oklch(97.4% 0.01 81.8);
-  --popover: oklch(26.9% 0.052 165.7);
-  --popover-foreground: oklch(97.4% 0.01 81.8);
-  --primary: oklch(92% 0.018 81.8);
-  --primary-foreground: oklch(26.9% 0.052 165.7);
-  --secondary: oklch(31% 0.05 165.7);
-  --secondary-foreground: oklch(97.4% 0.01 81.8);
-  --muted: oklch(31% 0.05 165.7);
-  --muted-foreground: oklch(78% 0.03 120);
-  --accent: oklch(31% 0.05 165.7);
-  --accent-foreground: oklch(97.4% 0.01 81.8);
-  --surface: oklch(26.9% 0.052 165.7);
-  --surface-foreground: oklch(97.4% 0.01 81.8);
-  --destructive: oklch(70.4% 0.191 22.216);
-  --border: oklch(100% 0 0 / 0.12);
-  --input: oklch(100% 0 0 / 0.16);
-  --ring: oklch(62% 0.06 160);
-  --chart-1: oklch(92% 0.018 81.8);
-  --sidebar: oklch(17% 0.04 165.7);
-}
-
-/*
- * The rail is an ink island, like the dark sections of newable.energy: the
- * generic tokens used inside it (thread list, search, buttons) switch to their
- * ink values. Portalled popovers keep the page tokens.
- */
-[data-sidebar="sidebar"] {
-  color-scheme: dark;
-  --foreground: var(--sidebar-foreground);
-  --muted: var(--sidebar-accent);
-  --muted-foreground: oklch(78% 0.03 120);
-  --accent: var(--sidebar-accent);
-  --accent-foreground: var(--sidebar-accent-foreground);
-  --border: var(--sidebar-border);
-  --input: oklch(100% 0 0 / 0.16);
-  --ring: var(--sidebar-ring);
-  scrollbar-color: oklch(100% 0 0 / 0.2) transparent;
+@utility text-data {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
@@ -225,7 +143,7 @@
 
   /* Browser surfaces carry the palette too */
   ::selection {
-    background: oklch(80.4% 0.109 64.3 / 0.45);
+    background: var(--selection);
     color: var(--foreground);
   }
 
@@ -234,7 +152,7 @@
   }
 
   * {
-    scrollbar-color: oklch(26.9% 0.052 165.7 / 0.25) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
     scrollbar-width: thin;
   }
 
