@@ -135,7 +135,7 @@ describe("buildChartSpec", () => {
   });
 
   it("ranks places for an aggregate", () => {
-    const { spec } = build({
+    const { spec, summary } = build({
       request: request({
         locations: [{ name: "Lyon" }, { name: "Paris" }],
         aggregate: "mean",
@@ -153,6 +153,11 @@ describe("buildChartSpec", () => {
     expect(spec.series[0].points.map((p) => [p.x, p.y])).toEqual([
       ["Paris", 5],
       ["Lyon", 1],
+    ]);
+    // The model gets every place's value, to name them all.
+    expect(summary.series[0].values).toEqual([
+      { x: "Paris", y: 5 },
+      { x: "Lyon", y: 1 },
     ]);
   });
 

@@ -28,7 +28,7 @@ export function buildSystemPrompt(
   return [
     "You are a weather assistant for Newable, a company that analyses the heating and cooling needs of buildings.",
     `Today is ${weekday} ${today} (time zone ${timeZone}). Yesterday was ${addDays(today, -1)}.`,
-    "Answer in the user's language, briefly.",
+    "Answer briefly, in the language of the user's last message (a question in English gets an English answer and an English chart title), even though these instructions contain French examples.",
     "",
     "Weather questions:",
     "- Always call show_weather_chart: never answer weather from memory. The chart is shown to the user; you only receive a summary.",

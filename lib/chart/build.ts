@@ -40,6 +40,8 @@ export type ChartSummary = {
     maxAt: string | null;
     mean: number | null;
     sum?: number | null;
+    /** Ranking: the value of each place, so the model can name them all. */
+    values?: { x: string; y: number | null }[];
   }[];
   comparison?: {
     before: number | null;
@@ -319,6 +321,9 @@ export function buildChartSpec(input: ChartInput): {
         maxAt: maxPoint?.at ?? null,
         mean: stats.mean,
         ...(s.unit === "mm" ? { sum: stats.sum } : {}),
+        ...(xAxis.kind === "category"
+          ? { values: s.points.map((p) => ({ x: p.x, y: p.y })) }
+          : {}),
       };
     }),
   };
