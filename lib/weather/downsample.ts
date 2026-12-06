@@ -9,11 +9,11 @@ type Point = {
   t?: string;
 };
 
-const mean = (values: (number | null | undefined)[]) => {
+const total = (values: (number | null | undefined)[], average: boolean) => {
   const known = values.filter((v): v is number => v != null);
-  return known.length
-    ? round(known.reduce((a, b) => a + b, 0) / known.length)
-    : null;
+  if (known.length === 0) return null;
+  const sum = known.reduce((a, b) => a + b, 0);
+  return round(average ? sum / known.length : sum);
 };
 
 const extreme = (
@@ -26,12 +26,16 @@ const extreme = (
 
 /**
  * Keeps at most `max` points: the first and last points as they are, the
- * points in between averaged by buckets (each bucket takes the x of its first
- * point). A band keeps its extremes: min of the lows, max of the highs.
+ * points in between merged by buckets (each bucket takes the x of its first
+ * point). Averaged, except a cumulative variable (rain), which is summed so
+ * the total stays right. A band keeps its extremes: min of the lows, max of
+ * the highs. A safety net: the server already asks for daily values beyond
+ * MAX_HOURLY_DAYS (lib/chart/request.ts), which stays under `max`.
  */
 export function downsample<P extends Point>(
   points: P[],
   max = MAX_POINTS,
+  cumulative = false,
 ): P[] {
   if (points.length <= max) return points;
   const inner = points.slice(1, -1);
@@ -42,7 +46,13 @@ export function downsample<P extends Point>(
     const to = Math.floor(((b + 1) * inner.length) / buckets);
     const bucket = inner.slice(from, to);
     if (bucket.length === 0) continue;
-    const merged: P = { ...bucket[0], y: mean(bucket.map((p) => p.y)) };
+    const merged: P = {
+      ...bucket[0],
+      y: total(
+        bucket.map((p) => p.y),
+        !cumulative,
+      ),
+    };
     if ("low" in bucket[0]) {
       merged.low = extreme(
         bucket.map((p) => p.low),

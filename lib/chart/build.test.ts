@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { chartSpecSchema } from "./schema";
 import { buildChartSpec, type ChartInput } from "./build";
-import { chartRequestSchema, type ChartRequest } from "./request";
+import {
+  chartRequestSchema,
+  resolveGranularity,
+  type ChartRequest,
+} from "./request";
 
 const lyon = {
   name: "Lyon",
@@ -232,5 +236,44 @@ describe("axis title of a sum", () => {
       now: [now, now],
     });
     expect(spec.yAxes[0].label).toBe("Pluie (mm, cumul)");
+  });
+});
+
+describe("long hourly series", () => {
+  // 30 days of hourly rain: 1 mm every hour, one 20 mm storm hour.
+  const hours = Array.from({ length: 30 * 24 }, (_, i) =>
+    new Date(Date.UTC(2026, 10, 1) + i * 3_600_000).toISOString().slice(0, 16),
+  );
+  const rain = hours.map((_, i) => (i === 301 ? 20 : 1));
+  const rainRequest = request({
+    periods: [{ startDate: "2026-11-01", endDate: "2026-11-30" }],
+    granularity: "hourly",
+    variables: ["precipitation"],
+    chart: { type: "bar", title: "Pluie" },
+  });
+
+  it("is fetched daily beyond MAX_HOURLY_DAYS", () => {
+    expect(resolveGranularity(rainRequest)).toBe("daily");
+    const short = request({
+      periods: [{ startDate: "2026-12-01", endDate: "2026-12-16" }],
+      granularity: "hourly",
+    });
+    expect(resolveGranularity(short)).toBe("hourly");
+  });
+
+  it("gives the model the figures of every point, and keeps the rain total", () => {
+    const { spec, summary } = build({
+      request: rainRequest,
+      granularity: "hourly",
+      data: [
+        [{ time: hours, values: { precipitation: rain }, timezone: "UTC" }],
+      ],
+    });
+    const total = rain.reduce((a, b) => a + b, 0);
+    expect(summary.series[0]).toMatchObject({ sum: total, max: 20 });
+    // Downsampled for the chart, but summed: the bars still add up.
+    const points = spec.series[0].points;
+    expect(points.length).toBeLessThanOrEqual(500);
+    expect(points.reduce((a, p) => a + (p.y ?? 0), 0)).toBeCloseTo(total);
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { daysBetween } from "@/lib/weather/date-range";
 import {
   fieldFor,
   TEMPERATURE_RANGE_FIELDS,
@@ -81,14 +82,24 @@ export const chartRequestSchema = z
 export type ChartRequest = z.infer<typeof chartRequestSchema>;
 
 /**
+ * Longest period drawn hour by hour: 16 days × 24 h = 384 points, under the
+ * 500 points of a series, so hourly values are never averaged away (a rain
+ * total or a temperature peak would be wrong). Beyond, values are daily.
+ */
+export const MAX_HOURLY_DAYS = 16;
+
+/**
  * The granularity actually fetched. Claude chooses (D27); the server only
- * corrects what is impossible: daily max / min and the min–max band only
- * exist per day.
+ * corrects what is impossible or misleading: daily max / min and the min–max
+ * band only exist per day, and a long period is daily (MAX_HOURLY_DAYS).
  */
 export function resolveGranularity(request: ChartRequest): "hourly" | "daily" {
   const dailyOnly =
     request.chart.type === "range" ||
-    request.variables.some((v) => VARIABLES[v].hourly === null);
+    request.variables.some((v) => VARIABLES[v].hourly === null) ||
+    request.periods.some(
+      (p) => daysBetween(p.startDate, p.endDate) + 1 > MAX_HOURLY_DAYS,
+    );
   return dailyOnly ? "daily" : request.granularity;
 }
 

@@ -9,7 +9,12 @@ import {
   type WeatherVariable,
 } from "@/lib/weather/variables";
 import { fieldsFor, type ChartRequest } from "./request";
-import type { ChartPoint, ChartSeries, ChartSpec } from "./schema";
+import {
+  MAX_POINTS,
+  type ChartPoint,
+  type ChartSeries,
+  type ChartSpec,
+} from "./schema";
 
 export const SOURCE =
   "Open-Meteo (Historical Weather for past days, Forecast from today)";
@@ -142,6 +147,12 @@ export function buildChartSpec(input: ChartInput): {
   const { request, granularity, places } = input;
   const fields = fieldsFor(request, granularity);
   const notes: string[] = [];
+  // Units of the variables that add up (rain): summed, never averaged.
+  const cumulativeUnits = new Set(
+    request.variables
+      .filter((v) => VARIABLES[v].cumulative)
+      .map((v) => VARIABLES[v].unit),
+  );
 
   // One Y axis per unit: the first variable's unit on the left.
   const units = [...new Set(request.variables.map((v) => VARIABLES[v].unit))];
@@ -284,19 +295,7 @@ export function buildChartSpec(input: ChartInput): {
       notes.push(`pas de données avant le ${formatDay(firstKnown)}`);
     }
   }
-  series = series.map((s) => ({ ...s, points: downsample(s.points) }));
-
-  const spec: ChartSpec = {
-    title: request.chart.title,
-    xAxis,
-    yAxes,
-    series,
-    periods,
-    // Place and period are already in the title and on the axes: the
-    // caption only names the source. Notes go to the model (summary).
-    caption: "Données Open-Meteo",
-  };
-
+  // Figures for the model come from every point, before any downsampling.
   const summary: ChartSummary = {
     places: places.map((p) => p.label),
     periods: request.periods.map((p) => ({
@@ -321,7 +320,7 @@ export function buildChartSpec(input: ChartInput): {
         max: maxPoint?.v ?? null,
         maxAt: maxPoint?.at ?? null,
         mean: stats.mean,
-        ...(s.unit === "mm" ? { sum: stats.sum } : {}),
+        ...(cumulativeUnits.has(s.unit) ? { sum: stats.sum } : {}),
         ...(xAxis.kind === "category"
           ? { values: s.points.map((p) => ({ x: p.x, y: p.y })) }
           : {}),
@@ -339,5 +338,19 @@ export function buildChartSpec(input: ChartInput): {
           : null,
     };
   }
+
+  const spec: ChartSpec = {
+    title: request.chart.title,
+    xAxis,
+    yAxes,
+    series: series.map((s) => ({
+      ...s,
+      points: downsample(s.points, MAX_POINTS, cumulativeUnits.has(s.unit)),
+    })),
+    periods,
+    // Place and period are already in the title and on the axes: the
+    // caption only names the source. Notes go to the model (summary).
+    caption: "Données Open-Meteo",
+  };
   return { spec, summary };
 }
