@@ -1,12 +1,15 @@
 import { WeatherError } from "./errors";
 
 /**
- * Supported window, Forecast API only (JOURNAL D26): from 92 days ago to the
- * last forecast day. Open-Meteo forecasts 16 days counting today, so the last
- * day is today + 15 (checked against the API, which refuses later end dates).
+ * Supported window (JOURNAL D41): from the first day of the Historical Weather
+ * API (ERA5, 1940) to the last forecast day. Open-Meteo forecasts 16 days
+ * counting today, so the last day is today + 15 (checked against the API,
+ * which refuses later end dates). A period lasts at most a year, to keep the
+ * response and the chart small.
  */
-export const PAST_DAYS = 92;
+export const ARCHIVE_START = "1940-01-01";
 export const FORECAST_DAYS = 16;
+export const MAX_PERIOD_DAYS = 366;
 
 export type Period = { startDate: string; endDate: string };
 
@@ -55,8 +58,31 @@ function isValidDate(date: string): boolean {
 /** Earliest and latest supported dates for a given local today. */
 export function supportedWindow(today: string) {
   return {
-    earliest: addDays(today, -PAST_DAYS),
+    earliest: ARCHIVE_START,
     latest: addDays(today, FORECAST_DAYS - 1),
+  };
+}
+
+/**
+ * Splits a period at today: past days come from the Historical Weather API,
+ * today and later from the Forecast API (D41). One rule, the same boundary as
+ * "passé / prévision" on the chart.
+ */
+export function splitAtToday(
+  period: Period,
+  today: string,
+): { archive: Period | null; forecast: Period | null } {
+  const { startDate, endDate } = period;
+  const yesterday = addDays(today, -1);
+  return {
+    archive:
+      startDate < today
+        ? { startDate, endDate: endDate < today ? endDate : yesterday }
+        : null,
+    forecast:
+      endDate >= today
+        ? { startDate: startDate > today ? startDate : today, endDate }
+        : null,
   };
 }
 
@@ -83,13 +109,19 @@ export function checkPeriods(periods: Period[], today: string): void {
     if (startDate < earliest) {
       throw new WeatherError(
         "TOO_OLD",
-        `impossible d'obtenir la météo aussi ancienne. Les données commencent le ${earliest} (${PAST_DAYS} jours avant aujourd'hui, ${today}).`,
+        `impossible d'obtenir la météo aussi ancienne. Les données commencent le ${earliest}.`,
       );
     }
     if (endDate > latest) {
       throw new WeatherError(
         "OUT_OF_RANGE",
         `les prévisions s'arrêtent au ${latest} (${FORECAST_DAYS} jours, aujourd'hui compris : ${today}).`,
+      );
+    }
+    if (daysBetween(startDate, endDate) + 1 > MAX_PERIOD_DAYS) {
+      throw new WeatherError(
+        "INVALID_RANGE",
+        `période trop longue (${daysBetween(startDate, endDate) + 1} jours) : ${MAX_PERIOD_DAYS} jours au maximum par graphique.`,
       );
     }
   }

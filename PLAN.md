@@ -22,7 +22,7 @@ Plan d'exécution pour l'agent IA qui développe. Les règles de code sont dans 
 | UI chat | assistant-ui (`@assistant-ui/react`, `@assistant-ui/react-ai-sdk`, `@assistant-ui/react-markdown`) + shadcn/ui + Tailwind |
 | LLM | AI SDK v7 + `@ai-sdk/anthropic`, modèle choisi par `MODEL_ID` (`claude-sonnet-5-5` par défaut) |
 | Outils | **Outils classiques de l'AI SDK** (pas de Code Mode, voir D13) : un outil principal `show_weather_chart`, exécuté sur le serveur |
-| Données météo | Open-Meteo : Geocoding API et Forecast API (J−92 à J+15, D35). Pas d'Archive API (D26). Pas de clé |
+| Données météo | Open-Meteo : Geocoding API, Historical Weather API (jours passés, depuis 1940) et Forecast API (aujourd'hui à J+15), D41. Pas de clé |
 | Graphiques | Recharts directement (D37), chargé à la demande (`next/dynamic`) |
 | Validation | zod |
 | Auth + BDD | **Supabase** : Auth (email/mot de passe, **inscriptions fermées**), Postgres avec RLS, `@supabase/ssr`, Supabase CLI pour les migrations et les types |
@@ -113,9 +113,10 @@ Navigateur (assistant-ui)
 
 **Tâches** (dans `lib/weather/`, avec `import "server-only"` sur les fichiers qui font du réseau)
 1. `geocode.ts` : `geocode({ name, countryCode? })` appelle l'API Geocoding (`count=1`) et renvoie `{ lat, lon, timezone, label }`. Si rien n'est trouvé, elle lance `WeatherError("LOCATION_NOT_FOUND", message)`.
-2. `date-range.ts` : `checkRange(start, end, today)` valide la plage pour la Forecast API, ou lance `WeatherError` (D26 : pas d'Archive API).
+2. `date-range.ts` : `checkPeriods(periods, today)` valide les plages, ou lance `WeatherError` (D41 : archive depuis 1940). `splitAtToday` coupe une période : jours passés vers l'archive, aujourd'hui et après vers la Forecast API.
    - `end > today + 15 j` : `OUT_OF_RANGE`, avec la fenêtre supportée **dans le message**.
-   - `start < today − 92 j` : `TOO_OLD`, message « impossible d'obtenir la météo aussi ancienne », avec la date la plus ancienne disponible.
+   - `start < 1940-01-01` : `TOO_OLD`, message « impossible d'obtenir la météo aussi ancienne », avec la date la plus ancienne disponible.
+   - plus de 366 jours : `INVALID_RANGE`.
    - `start > end` : `INVALID_RANGE`.
    - « aujourd'hui » est la date locale du premier lieu.
 3. `variables.ts` : `WeatherVariable = z.enum([...])` (par exemple `temperature`, `temperature_max`, `temperature_min`, `precipitation`, `wind_speed`, `humidity`, `cloud_cover`), avec **une seule table de correspondance** vers les noms Open-Meteo en hourly et en daily, l'unité, et le type de graphique par défaut (`bar` pour les cumuls comme la pluie, `line` sinon). Seules ces variables sont acceptées.
@@ -129,7 +130,7 @@ Navigateur (assistant-ui)
 7. `errors.ts` : `WeatherError` avec `code` et un `message` rédigé pour être lu par le LLM.
 
 **Tests** (Vitest, `fetch` mocké avec des fixtures JSON dans `lib/weather/__fixtures__/`)
-- `date-range` : aujourd'hui, J+15 (ok), J+16 (OUT_OF_RANGE), J−92 (ok), J−93 (TOO_OLD), start > end.
+- `date-range` : aujourd'hui, J+15 (ok), J+16 (OUT_OF_RANGE), 1940-01-01 (ok), 1939 (TOO_OLD), 367 jours (INVALID_RANGE), start > end, découpage archive / prévision.
 - `variables` : chaque variable a un nom en hourly et en daily ; une variable inconnue est refusée.
 - `open-meteo` : parsing d'une fixture, réponse invalide (UPSTREAM_ERROR).
 - `geocode` : ville trouvée, ville inconnue.
@@ -446,7 +447,7 @@ Navigateur (assistant-ui)
 
 **Open-Meteo**
 - Prévisions jusqu'à **J+15** au maximum (16 jours, aujourd'hui compris). Au-delà : `OUT_OF_RANGE` expliqué à l'utilisateur.
-- Historique limité à **J−92** (Forecast API). Plus ancien : `TOO_OLD`, expliqué à l'utilisateur (D26).
+- Historique depuis **1940** (Historical Weather API, réanalyse et non relevés de stations). Plus ancien : `TOO_OLD`, expliqué à l'utilisateur (D41).
 - Usage gratuit **non commercial**, environ 10 000 appels par jour.
 - Géocodage ambigu : premier résultat, éventuellement filtré par pays ; le **lieu résolu est nommé par Claude** quand il est ambigu (la légende ne montre plus que la source, D40).
 
@@ -471,7 +472,6 @@ Navigateur (assistant-ui)
 
 **Hors périmètre** (à citer en entretien)
 - Quota par utilisateur (architecture prête, voir plus haut).
-- Historique au-delà de J−92 via l'Archive API (ERA5, environ 5 jours de retard), écartée en v1 (D26).
 - Évaluations automatiques du prompt (questions avec le résultat attendu, lancées en CI).
 - Code Mode pour des calculs libres, si le besoin dépasse ce que couvrent les options de l'outil.
 - Lien avec les données de consommation des bâtiments (degrés-jours).

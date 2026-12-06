@@ -5,6 +5,7 @@ import {
   daysBetween,
   localDate,
   localHour,
+  splitAtToday,
 } from "./date-range";
 import { WeatherError } from "./errors";
 
@@ -21,13 +22,16 @@ function codeOf(fn: () => void) {
 }
 
 describe("checkPeriods", () => {
-  it("accepts today, J+15 (16 days of forecast) and J-92", () => {
+  it("accepts today, J+15 (16 days of forecast) and the archive from 1940", () => {
     expect(codeOf(() => checkPeriods(one(today, today), today))).toBeNull();
     expect(
       codeOf(() => checkPeriods(one(today, "2026-12-21"), today)),
     ).toBeNull();
     expect(
       codeOf(() => checkPeriods(one("2026-09-05", "2026-09-10"), today)),
+    ).toBeNull();
+    expect(
+      codeOf(() => checkPeriods(one("1940-01-01", "1940-01-31"), today)),
     ).toBeNull();
   });
 
@@ -37,13 +41,22 @@ describe("checkPeriods", () => {
     );
   });
 
-  it("refuses J-93 and older with TOO_OLD (no archive, D26)", () => {
+  it("refuses dates before 1940 with TOO_OLD", () => {
     expect(
-      codeOf(() => checkPeriods(one("2026-09-04", "2026-09-10"), today)),
+      codeOf(() => checkPeriods(one("1939-12-31", "1940-01-05"), today)),
     ).toBe("TOO_OLD");
-    expect(() => checkPeriods(one("2025-03-01", "2025-03-31"), today)).toThrow(
+    expect(() => checkPeriods(one("1900-03-01", "1900-03-31"), today)).toThrow(
       /impossible d'obtenir la météo aussi ancienne/,
     );
+  });
+
+  it("refuses a period longer than 366 days", () => {
+    expect(
+      codeOf(() => checkPeriods(one("2024-01-01", "2024-12-31"), today)),
+    ).toBeNull();
+    expect(
+      codeOf(() => checkPeriods(one("2024-01-01", "2025-01-01"), today)),
+    ).toBe("INVALID_RANGE");
   });
 
   it("refuses start after end and invalid dates", () => {
@@ -66,6 +79,26 @@ describe("checkPeriods", () => {
       { startDate: "2026-12-07", endDate: "2026-12-10" },
     ];
     expect(codeOf(() => checkPeriods(different, today))).toBe("INVALID_RANGE");
+  });
+});
+
+describe("splitAtToday", () => {
+  const split = (startDate: string, endDate: string) =>
+    splitAtToday({ startDate, endDate }, today);
+
+  it("sends past days to the archive, today and later to the forecast", () => {
+    expect(split("2026-12-01", "2026-12-10")).toEqual({
+      archive: { startDate: "2026-12-01", endDate: "2026-12-05" },
+      forecast: { startDate: "2026-12-06", endDate: "2026-12-10" },
+    });
+    expect(split("2003-08-01", "2003-08-31")).toEqual({
+      archive: { startDate: "2003-08-01", endDate: "2003-08-31" },
+      forecast: null,
+    });
+    expect(split(today, "2026-12-08")).toEqual({
+      archive: null,
+      forecast: { startDate: today, endDate: "2026-12-08" },
+    });
   });
 });
 

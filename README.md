@@ -10,7 +10,7 @@ Ask about the weather in plain language and get the answer as a chart inside the
 - Ranking: "Quelle ville a été la plus pluvieuse le mois dernier entre Brest et Nice ?" (one bar per city).
 - Before / after: "Cette semaine contre la semaine dernière à Lyon" (two periods overlaid, mean gap).
 
-Supported window: from 92 days ago to today +15 days (Open-Meteo Forecast API). Older or later dates are explained, not drawn. The model never sees the data points: the server fetches Open-Meteo, builds the chart and sends it to the browser; the model gets a short summary.
+Supported window: from 1940 to today +15 days, up to a year per chart. Past days come from the Open-Meteo Historical Weather API, today and later from the Forecast API. Dates outside the window are explained, not drawn. The model never sees the data points: the server fetches Open-Meteo, builds the chart and sends it to the browser; the model gets a short summary.
 
 ## How it works
 
@@ -25,7 +25,7 @@ sequenceDiagram
     R->>DB: check session and thread, reload the branch, save the user message
     R->>C: streamText(history, tool show_weather_chart)
     C->>R: show_weather_chart(places, periods, variables, chart type)
-    R->>OM: geocode + forecast, in parallel (fetch cache 15 min)
+    R->>OM: geocode + archive (past days) and forecast (from today), in parallel
     R-->>B: data-chart part (the ChartSpec, streamed directly)
     R->>C: short summary (min / max / mean per series)
     C-->>B: 1 to 3 sentences, streamed
@@ -36,7 +36,7 @@ sequenceDiagram
 - **The server owns the history.** The browser sends only its new message and the id of its parent; `/api/chat` reloads the branch from Supabase and saves both messages. A client cannot inject a fake assistant message or tool result. Edits and regenerations create branches.
 - **Untrusted model output.** Markdown is rendered without raw HTML and without images (an image URL chosen by the model could leak data after a prompt injection); links get `rel="noopener noreferrer nofollow"`. The system prompt keeps the assistant on weather: unsupported data, mixed and unrelated requests are answered in one or two sentences.
 - **Access.** Supabase Auth with sign-ups disabled (the Anthropic key is paid), Row Level Security on every table, only the publishable key. Each answer records its token usage in an append-only table, ready for a per-user quota.
-- **Performance.** Recharts is loaded on demand (`next/dynamic`), charts are memoized so streamed tokens do not re-render them, series are capped at 500 points, Open-Meteo calls run in parallel and are cached 15 minutes. Side tasks (thread titles, follow-up questions) use a small model.
+- **Performance.** Recharts is loaded on demand (`next/dynamic`), charts are memoized so streamed tokens do not re-render them, series are capped at 500 points, Open-Meteo calls run in parallel and are cached (15 minutes for forecasts, a day for past days). Side tasks (thread titles, follow-up questions) use a small model.
 
 ## Local setup
 
@@ -73,9 +73,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## Known limits
 
-- **Dates:** 92 days back to today +15 days (Forecast API only). Real history can be shorter for some places (about 70 days); the chart then says where data starts.
+- **Dates:** 1940 to today +15 days, at most 366 days per period. Past days are reanalysis (ERA5 and ECMWF IFS, about 9 to 25 km), not station readings.
 - **Per chart:** up to 5 places, 2 variables, 2 periods of the same length. Calculations are limited to mean, min, max and sum per place.
-- **Variables:** temperature (mean, max, min), rain, wind, humidity, cloud cover. No UV, snow, air quality.
+- **Variables:** temperature (mean, max, min), rain, wind, humidity, cloud cover. No UV, snow, air quality, no 30-year climate normals.
 - **Geocoding:** first match, filtered by country when known; Claude names the resolved place when it is ambiguous.
 - **Open-Meteo:** free for non-commercial use, about 10,000 calls a day.
 - **Supabase free tier:** the project pauses after 7 days without activity.
@@ -83,7 +83,6 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ## With more time
 
 - Per-user quota on top of `usage_events` (no schema change needed).
-- Historical API for dates older than 92 days.
 - Automated prompt evaluations in CI (questions with expected tool calls).
 - Heating and cooling degree-days, closer to Newable's use case.
 - Trimming old tool calls from long conversations.

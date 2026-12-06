@@ -11,7 +11,8 @@ import {
 import { fieldsFor, type ChartRequest } from "./request";
 import type { ChartPoint, ChartSeries, ChartSpec } from "./schema";
 
-export const SOURCE = "Open-Meteo Forecast";
+export const SOURCE =
+  "Open-Meteo (Historical Weather for past days, Forecast from today)";
 
 /** Everything the server fetched for one request. */
 export type ChartInput = {
@@ -266,13 +267,13 @@ export function buildChartSpec(input: ChartInput): {
     );
   }
 
-  // Open-Meteo returns null where it has no data (its real history can be
-  // shorter than 92 days): drop empty series, say where data starts.
+  // Open-Meteo returns null where it has no data: drop empty series, say
+  // where data starts.
   series = series.filter((s) => s.points.some((p) => p.y !== null));
   if (series.length === 0) {
     throw new WeatherError(
       "NO_DATA",
-      "Open-Meteo n'a pas de données pour cette période (son historique réel peut être plus court que 92 jours). Proposer une période plus récente.",
+      "Open-Meteo n'a pas de données pour cette période et ce lieu. Proposer une autre période.",
     );
   }
   if (xAxis.kind === "time") {

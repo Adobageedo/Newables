@@ -209,7 +209,7 @@ The logo's diagonal amber hatching is the system's one graphic motif, reserved f
 ### Rail (shell)
 - **Style:** ink background, white Newable logo (`public/brand/newable-logo-white.png`, 24px tall) above "Assistant météo" in cream at 70%.
 - **Items:** 32px rows, 6px radius, title type; hover and active fill `ink-raised`. "Nouvelle conversation" (button `emphasis`, see below), a search field, then threads grouped by date with label-type group headers.
-- **Footer:** a provenance line in mono: "Données Open-Meteo · Prévisions 16 jours · historique 92 jours", with the source link underlined in amber (4px offset, 2px on hover).
+- **Footer:** a provenance line in mono: "Données Open-Meteo · Prévisions 16 jours · historique depuis 1940", with the source link underlined in amber (4px offset, 2px on hover).
 
 ### Buttons
 One component, `components/ui/button.tsx`, with variants; never a one-off class list. `default` (ink fill) for the primary action of a form, `ghost` for quiet row actions, `outline` for secondary actions. **`emphasis`** is the main action of an area (e.g. "Nouvelle conversation" in the rail): always a full `foreground` fill with `foreground-inverse` text, growing by 2% on hover (not under reduced motion). Both tokens are re-scoped in the rail, so the same variant is cream-on-ink there and ink-on-cream on the page. Never amber.

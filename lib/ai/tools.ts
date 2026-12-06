@@ -48,6 +48,7 @@ export async function showWeatherChart(
                 fields,
                 granularity,
                 ...period,
+                today: localDate(now, place.timezone),
               },
               abortSignal,
             ),

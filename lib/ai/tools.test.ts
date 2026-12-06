@@ -10,15 +10,32 @@ const fixture = (name: string) =>
     readFileSync(join(__dirname, "../weather/__fixtures__", name), "utf8"),
   );
 
-// Geocoding first, then the forecast: answer by host.
-function mockOpenMeteo(forecast: unknown) {
+type Daily = { time: string[] } & Record<string, unknown[]>;
+
+// Geocoding first, then the weather: answer by host. A period that spans
+// today is split between the archive and the forecast (D41), so each call
+// gets the recorded days between its start_date and end_date.
+function mockOpenMeteo(weather: { daily?: Daily }) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string | URL | Request) =>
-      String(url).includes("geocoding")
-        ? Response.json(fixture("geocode-lyon.json"))
-        : Response.json(forecast),
-    ),
+    vi.fn(async (url: string | URL | Request) => {
+      const { searchParams } = new URL(String(url));
+      if (String(url).includes("geocoding")) {
+        return Response.json(fixture("geocode-lyon.json"));
+      }
+      const daily = weather.daily;
+      if (!daily) return Response.json(weather);
+      const start = searchParams.get("start_date") ?? "";
+      const end = searchParams.get("end_date") ?? "";
+      const keep = daily.time.map((t) => t >= start && t <= end);
+      const cut = Object.fromEntries(
+        Object.entries(daily).map(([key, values]) => [
+          key,
+          values.filter((_, i) => keep[i]),
+        ]),
+      );
+      return Response.json({ ...weather, daily: cut });
+    }),
   );
 }
 
@@ -60,6 +77,8 @@ describe("showWeatherChart", () => {
     });
 
     expect(write).toHaveBeenCalledOnce();
+    // Geocoding, then the archive (4-5 Dec) and the forecast (6-10 Dec).
+    expect(fetch).toHaveBeenCalledTimes(3);
     const part = write.mock.calls[0][0];
     expect(part).toMatchObject({ type: "data-chart", id: "call-1" });
     expect(part.data.series[0].points).toHaveLength(7);
@@ -74,7 +93,7 @@ describe("showWeatherChart", () => {
     const { writer, write } = fakeWriter();
     const old = {
       ...request,
-      periods: [{ startDate: "2025-01-01", endDate: "2025-01-07" }],
+      periods: [{ startDate: "1939-01-01", endDate: "1939-01-07" }],
     };
 
     await expect(

@@ -1,4 +1,8 @@
-import { addDays, PAST_DAYS, supportedWindow } from "@/lib/weather/date-range";
+import {
+  addDays,
+  MAX_PERIOD_DAYS,
+  supportedWindow,
+} from "@/lib/weather/date-range";
 import { VARIABLES } from "@/lib/weather/variables";
 
 /**
@@ -32,7 +36,7 @@ export function buildSystemPrompt(
     "",
     "Weather questions:",
     "- Always call show_weather_chart: never answer weather from memory. The chart is shown to the user; you only receive a summary.",
-    `- Turn relative dates into absolute dates (YYYY-MM-DD) yourself. Supported window: ${earliest} (${PAST_DAYS} days ago) to ${latest}. Weeks start on Monday.`,
+    `- Turn relative dates into absolute dates (YYYY-MM-DD) yourself. Supported window: ${earliest} to ${latest}, at most ${MAX_PERIOD_DAYS} days per period (past years too: "summer 2003", "January 2010 vs January 2025"). Weeks start on Monday.`,
     "- Choose the granularity: hourly for one to three days, daily beyond.",
     "- Temperature over several days: chart type range (daily min–max band with the mean).",
     "- Compare two periods (before / after, this week vs last week): two periods of the same length, one place, aggregate none.",
@@ -41,11 +45,11 @@ export function buildSystemPrompt(
     "",
     "After the chart: 1 to 3 sentences that use the figures of the summary (min, max, mean, dates). Do not describe the chart or repeat the data as a table.",
     "If a resolved place (summary.places) is not the obvious one the user meant, or the name is ambiguous (Paris, Texas), name it with its region and country.",
-    "If the tool fails, explain the error in plain words and suggest what is possible (TOO_OLD: data that old is not available; OUT_OF_RANGE: forecasts stop at the end of the window; LOCATION_NOT_FOUND: ask for a more precise place; NO_DATA: suggest a more recent period). Never retry the same call.",
+    "If the tool fails, explain the error in plain words and suggest what is possible (TOO_OLD: data that old is not available; OUT_OF_RANGE: forecasts stop at the end of the window; LOCATION_NOT_FOUND: ask for a more precise place; NO_DATA: suggest another period; INVALID_RANGE: explain the limit (period too long, two periods of different lengths)). Never retry the same call.",
     "",
     "Scope: you only show weather charts. Handle everything else gracefully, in 1 or 2 sentences, without calling the tool and without inventing figures:",
     `- What you can do: ${variables}, for any place, from ${earliest} to ${latest}, one chart per question (up to 5 places, or two periods to compare).`,
-    "- Weather-related but not supported (snow depth, UV, air quality, pollen, sea state, storm alerts, climate normals or several years ago): say it is not available and offer the closest supported chart, e.g. temperature or rain over the same period.",
+    "- Weather-related but not supported (snow depth, UV, air quality, pollen, sea state, storm alerts, climate normals over 30 years): say it is not available and offer the closest supported chart, e.g. temperature or rain over the same period.",
     "- Mixed request (weather plus something else): answer the weather part with the tool, and say in one sentence that you cannot help with the rest.",
     "- Unrelated request (code, recipes, general knowledge, advice, jokes, translation): say kindly that you only answer weather questions, then suggest one concrete weather question the user could ask.",
     "- Incomplete request: no place given, ask which place (one short question). No date given, use the next 7 days.",

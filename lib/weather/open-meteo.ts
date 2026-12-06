@@ -1,8 +1,22 @@
 import "server-only";
 import { z } from "zod";
+import { splitAtToday, type Period } from "./date-range";
 import { WeatherError } from "./errors";
 
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+/**
+ * Past days come from the Historical Weather API, today and later from the
+ * Forecast API (D41). The past no longer changes much, so it is cached a day;
+ * forecasts 15 minutes. The two APIs take the same parameters.
+ */
+const SOURCES = {
+  archive: {
+    url: "https://archive-api.open-meteo.com/v1/archive",
+    revalidate: 86_400,
+  },
+  forecast: { url: "https://api.open-meteo.com/v1/forecast", revalidate: 900 },
+} as const;
+
+type Source = keyof typeof SOURCES;
 
 export type Granularity = "hourly" | "daily";
 
@@ -24,38 +38,65 @@ const responseSchema = z.object({
   daily: blockSchema.optional(),
 });
 
+type WeatherRequest = {
+  latitude: number;
+  longitude: number;
+  fields: string[];
+  granularity: Granularity;
+  startDate: string;
+  endDate: string;
+  /** Local date of the place: the boundary between archive and forecast. */
+  today: string;
+};
+
 /**
- * Weather for one place and one period, from the Forecast API (D26: no
- * Archive API). `fields` are Open-Meteo names (see variables.ts).
- * Coordinates are rounded to 2 decimals (about 1 km) so that nearby requests
- * share the Next fetch cache entry (15 min). No weather table in the database
- * (JOURNAL D11).
+ * Weather for one place and one period. `fields` are Open-Meteo names (see
+ * variables.ts). A period that spans today is fetched from both APIs, in
+ * parallel, and joined. Coordinates are rounded to 2 decimals (about 1 km) so
+ * that nearby requests share the Next fetch cache entry. No weather table in
+ * the database (JOURNAL D11).
  */
 export async function getWeather(
-  request: {
-    latitude: number;
-    longitude: number;
-    fields: string[];
-    granularity: Granularity;
-    startDate: string;
-    endDate: string;
-  },
+  request: WeatherRequest,
+  signal?: AbortSignal,
+): Promise<WeatherData> {
+  const { archive, forecast } = splitAtToday(request, request.today);
+  const parts = await Promise.all([
+    archive ? fetchSource("archive", request, archive, signal) : null,
+    forecast ? fetchSource("forecast", request, forecast, signal) : null,
+  ]);
+  const blocks = parts.filter((part) => part !== null);
+  const values: Record<string, (number | null)[]> = {};
+  for (const field of request.fields) {
+    values[field] = blocks.flatMap((block) => block.values[field]);
+  }
+  return {
+    time: blocks.flatMap((block) => block.time),
+    values,
+    timezone: blocks[0].timezone,
+  };
+}
+
+async function fetchSource(
+  source: Source,
+  request: WeatherRequest,
+  period: Period,
   signal?: AbortSignal,
 ): Promise<WeatherData> {
   const params = new URLSearchParams({
     latitude: request.latitude.toFixed(2),
     longitude: request.longitude.toFixed(2),
     timezone: "auto",
-    start_date: request.startDate,
-    end_date: request.endDate,
+    start_date: period.startDate,
+    end_date: period.endDate,
     [request.granularity]: request.fields.join(","),
   });
-  const url = `${FORECAST_URL}?${params}`;
-
+  const { url: base, revalidate } = SOURCES[source];
+  const url = `${base}?${params}`;
   const started = performance.now();
   let json: unknown;
   try {
-    const res = await fetch(url, { signal, next: { revalidate: 900 } });
+    const res = await fetch(url, { signal, next: { revalidate } });
     json = await res.json();
     if (!res.ok) {
       const reason = (json as { reason?: unknown })?.reason;

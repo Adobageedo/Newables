@@ -50,6 +50,7 @@ describe("getWeather", () => {
     granularity: "daily" as const,
     startDate: "2026-12-04",
     endDate: "2026-12-10",
+    today: "2026-12-04", // all forecast: one call
   };
 
   it("parses a daily response and rounds the coordinates", async () => {
@@ -59,7 +60,9 @@ describe("getWeather", () => {
     expect(data.timezone).toBe("Europe/Paris");
     expect(data.time).toHaveLength(7);
     expect(data.values.temperature_2m_mean).toHaveLength(7);
+    expect(fetch).toHaveBeenCalledOnce();
     const url = String(fetch.mock.calls[0][0]);
+    expect(url).toContain("api.open-meteo.com/v1/forecast");
     expect(url).toContain("latitude=45.75");
     expect(url).toContain("daily=temperature_2m_mean%2Cprecipitation_sum");
   });
@@ -74,6 +77,39 @@ describe("getWeather", () => {
     });
     expect(data.time[0]).toBe("2026-12-05T00:00");
     expect(data.values.temperature_2m).toHaveLength(48);
+  });
+
+  it("joins the archive (past days) and the forecast (from today)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const fetch = vi.fn(async (url: string | URL | Request) => {
+      const archive = String(url).includes("archive-api");
+      return Response.json({
+        timezone: "Europe/Paris",
+        daily: archive
+          ? { time: ["2026-12-04", "2026-12-05"], temperature_2m_mean: [1, 2] }
+          : { time: ["2026-12-06", "2026-12-07"], temperature_2m_mean: [3, 4] },
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    const data = await getWeather({
+      ...request,
+      fields: ["temperature_2m_mean"],
+      endDate: "2026-12-07",
+      today: "2026-12-06",
+    });
+
+    const urls = fetch.mock.calls.map(([url]) => String(url));
+    expect(urls[0]).toContain("archive-api.open-meteo.com/v1/archive");
+    expect(urls[0]).toContain("start_date=2026-12-04&end_date=2026-12-05");
+    expect(urls[1]).toContain("start_date=2026-12-06&end_date=2026-12-07");
+    expect(data.time).toEqual([
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+    ]);
+    expect(data.values.temperature_2m_mean).toEqual([1, 2, 3, 4]);
   });
 
   it("turns an API error into UPSTREAM_ERROR", async () => {
