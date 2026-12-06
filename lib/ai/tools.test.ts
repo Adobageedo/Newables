@@ -103,6 +103,39 @@ describe("showWeatherChart", () => {
     expect(fetch).toHaveBeenCalledOnce(); // geocoding only
   });
 
+  it("stops the window at the forecast end of the place that is behind", async () => {
+    // 20:00 UTC: already 7 Dec in Tokyo, still 6 Dec in Honolulu.
+    const zones: Record<string, string> = {
+      Tokyo: "Asia/Tokyo",
+      Honolulu: "Pacific/Honolulu",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const name = new URL(url).searchParams.get("name") ?? "";
+        return Response.json({
+          results: [{ name, latitude: 0, longitude: 0, timezone: zones[name] }],
+        });
+      }),
+    );
+    const { writer } = fakeWriter();
+    const twoZones = {
+      ...request,
+      locations: [{ name: "Tokyo" }, { name: "Honolulu" }],
+      // Last forecast day in Tokyo (7 Dec + 15), one day too far for Honolulu.
+      periods: [{ startDate: "2026-12-20", endDate: "2026-12-22" }],
+    };
+
+    await expect(
+      showWeatherChart(twoZones, {
+        writer,
+        toolCallId: "c",
+        now: new Date("2026-12-06T20:00:00Z"),
+      }),
+    ).rejects.toMatchObject({ code: "OUT_OF_RANGE" });
+    expect(fetch).toHaveBeenCalledTimes(2); // geocoding only
+  });
+
   it("turns an unexpected failure into a safe UPSTREAM_ERROR", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(

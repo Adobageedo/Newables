@@ -32,8 +32,10 @@ export async function showWeatherChart(
     const places = await Promise.all(
       request.locations.map((location) => geocode(location, abortSignal)),
     );
-    // The window is checked in the first place's time zone (D29).
-    checkPeriods(request.periods, localDate(now, places[0].timezone));
+    // The window is checked against the place where it is the earliest date:
+    // its forecast stops first, so every place can be fetched.
+    const today = places.map((place) => localDate(now, place.timezone)).sort();
+    checkPeriods(request.periods, today[0]);
 
     const granularity = resolveGranularity(request);
     const fields = fieldsFor(request, granularity);
