@@ -1,71 +1,131 @@
 import "server-only";
-import type { ChatRepo, MessageRow, ThreadRow } from "./types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/types";
+import type { ChatRepo, MessageRow, ThreadRow, ThreadStatus } from "./types";
+
+type Client = SupabaseClient<Database>;
+type ThreadRecord = Database["public"]["Tables"]["threads"]["Row"];
+type MessageRecord = Database["public"]["Tables"]["messages"]["Row"];
+
+const THREAD_COLUMNS = "id, user_id, title, status, created_at, updated_at";
+const MESSAGE_COLUMNS =
+  "thread_id, id, parent_id, role, format, content, created_at";
 
 /**
- * In-memory store, used until Supabase is wired (PLAN step 6). Same interface
- * as the future Supabase repo, so the routes will not change. Data is lost on
- * server restart. Kept on globalThis so that dev hot reload does not wipe it.
+ * Chat store on Supabase. The client carries the user's session, so RLS
+ * scopes every query to that user: a thread of someone else is simply not
+ * found (null / false), which the routes turn into a 404.
  */
-type Store = { threads: Map<string, ThreadRow>; messages: MessageRow[] };
+export function createChatRepo(supabase: Client): ChatRepo {
+  return {
+    async listThreads() {
+      const { data, error } = await supabase
+        .from("threads")
+        .select(THREAD_COLUMNS)
+        .order("updated_at", { ascending: false });
+      if (error) throw error;
+      return data.map(toThread);
+    },
 
-const globalStore = globalThis as unknown as { __chatStore?: Store };
-const store: Store = (globalStore.__chatStore ??= {
-  threads: new Map(),
-  messages: [],
-});
+    async createThread() {
+      // user_id defaults to auth.uid() in the database.
+      const { data, error } = await supabase
+        .from("threads")
+        .insert({})
+        .select(THREAD_COLUMNS)
+        .single();
+      if (error) throw error;
+      return toThread(data);
+    },
 
-const now = () => new Date().toISOString();
+    async getThread(id) {
+      const { data, error } = await supabase
+        .from("threads")
+        .select(THREAD_COLUMNS)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toThread(data) : null;
+    },
 
-export const chatRepo: ChatRepo = {
-  async listThreads() {
-    return [...store.threads.values()].sort((a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt),
-    );
-  },
+    async updateThread(id, patch) {
+      const { data, error } = await supabase
+        .from("threads")
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select(THREAD_COLUMNS)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toThread(data) : null;
+    },
 
-  async createThread() {
-    const thread: ThreadRow = {
-      id: crypto.randomUUID(),
-      title: null,
-      status: "regular",
-      createdAt: now(),
-      updatedAt: now(),
-    };
-    store.threads.set(thread.id, thread);
-    return thread;
-  },
+    async deleteThread(id) {
+      // Messages go with it (on delete cascade); usage_events stay.
+      const { data, error } = await supabase
+        .from("threads")
+        .delete()
+        .eq("id", id)
+        .select("id");
+      if (error) throw error;
+      return data.length > 0;
+    },
 
-  async getThread(id) {
-    return store.threads.get(id) ?? null;
-  },
+    async listMessages(threadId) {
+      const { data, error } = await supabase
+        .from("messages")
+        .select(MESSAGE_COLUMNS)
+        .eq("thread_id", threadId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data.map(toMessage);
+    },
 
-  async updateThread(id, patch) {
-    const thread = store.threads.get(id);
-    if (!thread) return null;
-    const updated = { ...thread, ...patch, updatedAt: now() };
-    store.threads.set(id, updated);
-    return updated;
-  },
+    async saveMessage(row) {
+      const { error } = await supabase.from("messages").upsert(
+        {
+          thread_id: row.threadId,
+          id: row.id,
+          parent_id: row.parentId,
+          role: row.role,
+          format: row.format,
+          // A UIMessage is plain JSON (it went through validateUIMessages).
+          content: row.content as NonNullable<Json>,
+        },
+        { onConflict: "thread_id,id" },
+      );
+      if (error) throw error;
+    },
 
-  async deleteThread(id) {
-    store.messages = store.messages.filter((m) => m.threadId !== id);
-    return store.threads.delete(id);
-  },
+    async recordUsage(event) {
+      const { error } = await supabase.from("usage_events").insert({
+        thread_id: event.threadId,
+        model: event.model,
+        input_tokens: event.inputTokens,
+        output_tokens: event.outputTokens,
+      });
+      if (error) throw error;
+    },
+  };
+}
 
-  async listMessages(threadId) {
-    return store.messages.filter((m) => m.threadId === threadId);
-  },
+export function toThread(record: ThreadRecord): ThreadRow {
+  return {
+    id: record.id,
+    title: record.title,
+    status: record.status as ThreadStatus, // checked by the table constraint
+    createdAt: record.created_at,
+    updatedAt: record.updated_at,
+  };
+}
 
-  async saveMessage(row) {
-    const index = store.messages.findIndex(
-      (m) => m.threadId === row.threadId && m.id === row.id,
-    );
-    if (index >= 0) {
-      store.messages[index] = { ...store.messages[index], ...row };
-    } else {
-      store.messages.push({ ...row, createdAt: now() });
-    }
-    const thread = store.threads.get(row.threadId);
-    if (thread) thread.updatedAt = now();
-  },
-};
+export function toMessage(record: MessageRecord): MessageRow {
+  return {
+    threadId: record.thread_id,
+    id: record.id,
+    parentId: record.parent_id,
+    role: record.role as MessageRow["role"], // checked by the table constraint
+    format: record.format,
+    content: record.content as Record<string, unknown>,
+    createdAt: record.created_at,
+  };
+}

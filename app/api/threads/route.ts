@@ -1,14 +1,18 @@
-import { chatRepo } from "@/lib/chat/repo";
+import { getUserRepo, unauthorized } from "@/lib/chat/session";
 import { isAllowedRequestContext } from "../request-context";
 
 export async function GET() {
-  return Response.json(await chatRepo.listThreads());
+  const repo = await getUserRepo();
+  if (!repo) return unauthorized();
+  return Response.json(await repo.listThreads());
 }
 
 export async function POST(req: Request) {
   if (!isAllowedRequestContext(req)) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
-  const thread = await chatRepo.createThread();
+  const repo = await getUserRepo();
+  if (!repo) return unauthorized();
+  const thread = await repo.createThread();
   return Response.json({ id: thread.id }, { status: 201 });
 }

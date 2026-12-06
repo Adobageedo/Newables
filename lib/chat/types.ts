@@ -37,4 +37,13 @@ export interface ChatRepo {
   listMessages(threadId: string): Promise<MessageRow[]>;
   /** Insert or replace the message with the same (threadId, id). */
   saveMessage(row: Omit<MessageRow, "createdAt">): Promise<void>;
+  /** Append one line to the token usage log (never updated or deleted). */
+  recordUsage(event: UsageEvent): Promise<void>;
 }
+
+export type UsageEvent = {
+  threadId: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+};

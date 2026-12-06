@@ -14,7 +14,7 @@ import {
   unsupportedAttachments,
 } from "@/lib/chat/attachments";
 import { branchUpTo, rowToUIMessage, uiMessageToRow } from "@/lib/chat/history";
-import { chatRepo } from "@/lib/chat/repo";
+import { getUserRepo, unauthorized } from "@/lib/chat/session";
 import { isAllowedRequestContext } from "../request-context";
 
 export const runtime = "nodejs";
@@ -44,16 +44,19 @@ export async function POST(req: Request) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const repo = await getUserRepo();
+  if (!repo) return unauthorized();
+
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) {
     return Response.json({ error: "Invalid body" }, { status: 400 });
   }
   const { id: threadId, parentId } = body.data;
 
-  const thread = await chatRepo.getThread(threadId);
+  const thread = await repo.getThread(threadId);
   if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
 
-  const rows = await chatRepo.listMessages(threadId);
+  const rows = await repo.listMessages(threadId);
   if (parentId && !rows.some((row) => row.id === parentId)) {
     return Response.json({ error: "Unknown parent" }, { status: 400 });
   }
@@ -88,7 +91,7 @@ export async function POST(req: Request) {
     return new Response(UNSUPPORTED_ATTACHMENT_MESSAGE, { status: 415 });
   }
 
-  await chatRepo.saveMessage(uiMessageToRow(threadId, userMessage, parentId));
+  await repo.saveMessage(uiMessageToRow(threadId, userMessage, parentId));
 
   const result = streamText({
     model: anthropic(MODEL_ID),
@@ -107,10 +110,18 @@ export async function POST(req: Request) {
     originalMessages: messages,
     generateMessageId: generateId,
     onEnd: async ({ responseMessage }) => {
-      if (responseMessage.parts.length === 0) return;
-      await chatRepo.saveMessage(
-        uiMessageToRow(threadId, responseMessage, userMessage.id),
-      );
+      if (responseMessage.parts.length > 0) {
+        await repo.saveMessage(
+          uiMessageToRow(threadId, responseMessage, userMessage.id),
+        );
+      }
+      const usage = await result.totalUsage;
+      await repo.recordUsage({
+        threadId,
+        model: MODEL_ID,
+        inputTokens: usage.inputTokens ?? 0,
+        outputTokens: usage.outputTokens ?? 0,
+      });
     },
     onError: (error) => {
       console.error("[chat]", error);

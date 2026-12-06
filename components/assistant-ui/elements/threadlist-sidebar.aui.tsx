@@ -8,6 +8,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
+import { signOut } from "@/app/login/actions";
 
 // Ink rail with Newable's white logo (DESIGN.md: shell). The footer names the
 // data source: traceability is part of the brand.
@@ -34,6 +35,14 @@ export function ThreadListSidebar({
       </SidebarContent>
       {props.collapsible !== "none" && <SidebarRail />}
       <SidebarFooter className="aui-sidebar-footer border-sidebar-border border-t px-4 py-3">
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="text-sidebar-foreground/70 hover:text-sidebar-foreground text-sm"
+          >
+            Se déconnecter
+          </button>
+        </form>
         <p className="text-sidebar-foreground/70 text-data">
           Données{" "}
           <a
@@ -44,8 +53,6 @@ export function ThreadListSidebar({
           >
             Open-Meteo
           </a>
-          <br />
-          Prévisions J+16 · historique
         </p>
       </SidebarFooter>
     </Sidebar>

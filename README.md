@@ -1,25 +1,30 @@
-This is the [assistant-ui](https://github.com/assistant-ui/assistant-ui) starter project.
+# Newable · Assistant météo
 
-## Getting Started
+Ask about the weather in plain language and get the answer as a chart inside the conversation. Next.js, assistant-ui, AI SDK + Anthropic, Open-Meteo, Supabase (Auth + Postgres with RLS).
 
-First, add your OpenAI API key to `.env.local` file:
+## Local setup
 
-```
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
+1. Install: `pnpm i` (Node 22+).
+2. Create a Supabase project, then from the repo:
+   ```bash
+   supabase link --project-ref <ref>
+   supabase db push                       # applies supabase/migrations
+   supabase gen types typescript --linked > lib/supabase/types.ts
+   ```
+3. In the Supabase dashboard: *Authentication → Sign In / Providers*, turn **off** "Allow new users to sign up". Then create the demo user under *Authentication → Users → Add user* (tick "Auto confirm").
+4. Copy `.env.example` to `.env.local` and fill it in:
+   | Variable | Where to find it |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | console.anthropic.com |
+   | `MODEL_ID` | optional, `claude-sonnet-5-5` by default |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → publishable key (`sb_publishable_…`, or the legacy `anon` key) |
 
-Then, run the development server:
+   Never use the `service_role` / secret key: every query runs with the user's session under RLS.
+5. `pnpm dev`, then open http://localhost:3000 and sign in.
+
+## Checks
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
