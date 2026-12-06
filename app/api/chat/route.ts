@@ -1,0 +1,120 @@
+import { anthropic } from "@ai-sdk/anthropic";
+import {
+  convertToModelMessages,
+  generateId,
+  stepCountIs,
+  streamText,
+  validateUIMessages,
+  type UIMessage,
+} from "ai";
+import { z } from "zod";
+import { buildSystemPrompt } from "@/lib/ai/prompt";
+import {
+  UNSUPPORTED_ATTACHMENT_MESSAGE,
+  unsupportedAttachments,
+} from "@/lib/chat/attachments";
+import { branchUpTo, rowToUIMessage, uiMessageToRow } from "@/lib/chat/history";
+import { chatRepo } from "@/lib/chat/repo";
+import { isAllowedRequestContext } from "../request-context";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MODEL_ID = process.env.MODEL_ID ?? "claude-sonnet-5-5";
+
+// The client sends only the new message and the id of its parent. The history
+// is rebuilt from the store: a client cannot inject fake assistant messages or
+// tool results (JOURNAL D14).
+const bodySchema = z.object({
+  id: z.string().min(1),
+  parentId: z.string().min(1).nullable(),
+  message: z
+    .object({
+      id: z.string().min(1),
+      role: z.literal("user"),
+      parts: z.array(z.unknown()).min(1),
+    })
+    .passthrough(),
+});
+
+const MAX_TEXT_LENGTH = 2000;
+
+export async function POST(req: Request) {
+  if (!isAllowedRequestContext(req)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!body.success) {
+    return Response.json({ error: "Invalid body" }, { status: 400 });
+  }
+  const { id: threadId, parentId } = body.data;
+
+  const thread = await chatRepo.getThread(threadId);
+  if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
+
+  const rows = await chatRepo.listMessages(threadId);
+  if (parentId && !rows.some((row) => row.id === parentId)) {
+    return Response.json({ error: "Unknown parent" }, { status: 400 });
+  }
+  const existing = rows.find((row) => row.id === body.data.message.id);
+  if (existing && existing.role !== "user") {
+    return Response.json({ error: "Invalid message" }, { status: 400 });
+  }
+
+  const history = parentId
+    ? branchUpTo(rows, parentId).map(rowToUIMessage)
+    : [];
+  let messages: UIMessage[];
+  try {
+    messages = await validateUIMessages({
+      messages: [...history, body.data.message],
+    });
+  } catch {
+    return Response.json({ error: "Invalid message" }, { status: 400 });
+  }
+  const userMessage = messages[messages.length - 1];
+  const text = userMessage.parts
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .join("");
+  // Plain-text bodies: the chat UI shows them as the message error.
+  if (text.length > MAX_TEXT_LENGTH) {
+    return new Response(
+      `Your message is too long (max ${MAX_TEXT_LENGTH} characters).`,
+      { status: 413 },
+    );
+  }
+  if (unsupportedAttachments(userMessage).length > 0) {
+    return new Response(UNSUPPORTED_ATTACHMENT_MESSAGE, { status: 415 });
+  }
+
+  await chatRepo.saveMessage(uiMessageToRow(threadId, userMessage, parentId));
+
+  const result = streamText({
+    model: anthropic(MODEL_ID),
+    instructions: buildSystemPrompt(new Date()),
+    messages: await convertToModelMessages(messages),
+    abortSignal: req.signal,
+    maxOutputTokens: 1024,
+    stopWhen: stepCountIs(3),
+  });
+
+  // Consume the stream on the server too, so onEnd runs even if the client
+  // goes away before the end of the response.
+  void result.consumeStream();
+
+  return result.toUIMessageStreamResponse({
+    originalMessages: messages,
+    generateMessageId: generateId,
+    onEnd: async ({ responseMessage }) => {
+      if (responseMessage.parts.length === 0) return;
+      await chatRepo.saveMessage(
+        uiMessageToRow(threadId, responseMessage, userMessage.id),
+      );
+    },
+    onError: (error) => {
+      console.error("[chat]", error);
+      return "The assistant failed to answer. Please try again.";
+    },
+  });
+}
