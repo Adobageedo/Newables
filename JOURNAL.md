@@ -47,6 +47,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D35 | 2026-12-06 | Fenêtre réelle d'Open-Meteo | Vérifié sur l'API : la Forecast API accepte jusqu'à **J+15** (16 jours, aujourd'hui compris) et non J+16. Les valeurs passées peuvent être nulles avant environ J−69 selon le lieu : le serveur retire les séries vides, ajoute « pas de données avant le … » à la légende, et renvoie `NO_DATA` si rien ne reste | Appliquée |
 | D36 | 2026-12-06 | Route et erreurs de l'outil | `streamText` tourne dans `createUIMessageStream` pour que l'outil écrive la partie `data-chart` dans le flux ; `consumeSseStream` garde `onEnd` actif si l'onglet se ferme. `redactToolErrors: false` : toute erreur de l'outil est d'abord convertie en `WeatherError` au message sûr (« CODE: message »), que le modèle explique et que l'UI titre selon le code | Appliquée |
 | D37 | 2026-12-06 | Rendu des graphiques | Recharts **directement**, sans le composant shadcn `chart` : le `ChartSpec` porte déjà couleurs (`var(--chart-n)`), unités et libellés, la couche de config de shadcn n'apporterait rien. Branchement sans toucher aux fichiers générés : `makeAssistantDataUI` pour les parties `chart`, props `ToolFallback` / `ToolGroup` du `Thread` pour l'appel d'outil (`makeAssistantToolUI` est déprécié). Pas de hachures quand tout le graphique est prévision (elles ne marqueraient aucune bascule) : la légende l'indique | Appliquée |
+| D38 | 2026-12-06 | Métadonnées et aperçu de partage | Fichiers de convention Next dans `app/` : `favicon.ico` et `apple-icon.png` dérivés du favicon de newable.energy, `opengraph-image.png` (capture de l'app recadrée en 1200×630, titres de conversations masqués) et son texte alternatif. `metadataBase` lu dans `VERCEL_PROJECT_PRODUCTION_URL` (posée par Vercel), sinon localhost ; Open Graph et carte Twitter `summary_large_image` ; titres en gabarit « %s · Newable ». Une capture statique plutôt qu'une image générée par code : c'est le vrai produit, et aucun code de plus | Appliquée |
 
 ---
 
@@ -420,3 +421,11 @@ Serveur (route Next)                                                   ▼
 **Constats** : la fenêtre réelle s'arrête à J+15 (D35). Le validateur de palette (skill dataviz) passe la séparation daltonisme et vision normale, mais signale une palette peu saturée et un contraste faible de l'ambre et de l'olive sur fond clair : compensé par la légende et le tableau, la palette de marque est gardée. Les deux axes Y vont contre la règle « un seul axe » du skill : choix assumé (D30, température et pluie).
 
 **Vérifié** : typecheck, lint, 62 tests, build ; rendu vérifié dans le navigateur sur une page de prévisualisation temporaire alimentée par les fixtures (bureau et 400 px), puis supprimée. Le parcours complet avec le modèle reste à faire avec un compte connecté.
+
+## Session 18 : favicon et aperçu de partage (2026-12-06)
+
+**Demande** : logo et titre dans l'onglet, aperçu avec une capture du site quand on partage le lien.
+
+**Fait** (D38) : `favicon.ico` et `apple-icon.png` générés depuis `app/icon.png`, métadonnées Open Graph et Twitter dans `app/layout.tsx`, titre de la page de connexion via le gabarit. La capture fournie par l'utilisateur (4:3) est recadrée au format 1,91:1 ; le titre de conversation « Lettre de démission » visible dans la barre latérale est masqué pour ne pas apparaître dans chaque aperçu.
+
+**À vérifier après déploiement** : l'aperçu réel sur un débogueur de partage (LinkedIn Post Inspector, opengraph.xyz), qui demande une URL publique.
