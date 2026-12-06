@@ -33,6 +33,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
 | D22 | 2026-12-06 | Organisation des styles | Une seule source de valeurs : `app/styles/tokens.css`. `app/globals.css` ne fait que le branchement (`var(--…)` vers les utilitaires Tailwind, utilitaire sémantique `text-data`, styles de base), les polices sont dans `app/fonts.ts` et la palette des graphiques côté TS dans `lib/chart/palette.ts` (références `var(--chart-n)`). Un test échoue si une couleur brute apparaît ailleurs | Validée |
 | D23 | 2026-12-06 | Variante de bouton `emphasis` | Action principale d'une zone (« Nouvelle conversation » dans le rail) : toujours plein (`bg-foreground` + `text-foreground-inverse`), léger zoom (2 %) au survol, désactivé sous `prefers-reduced-motion`. Variante de `Button`, réutilisable, pas une liste de classes ad hoc. Nouveau token `--foreground-inverse` (crème sur la page, ink dans le rail) pour que la même variante marche des deux côtés. Pas d'ambre (règle « The Sun Is Rare ») | Validée |
+| D24 | 2026-12-06 | Titre des conversations | **Généré par un LLM côté serveur** : `POST /api/threads/[id]/title` lit le premier message utilisateur **depuis Supabase** (jamais depuis le corps de la requête), demande 2 à 6 mots à `claude-haiku-5-5` (500 caractères en entrée, 30 jetons en sortie), enregistre le titre et la consommation dans `usage_events`. Pas d'appel si le thread a déjà un titre. Repli : 40 premiers caractères de la question si le modèle échoue | Validée (remplace « titre = 40 premiers caractères » du plan) |
 
 ---
 
@@ -333,3 +334,18 @@ Serveur (route Next)                                                   ▼
 **Écarté** : un fond ambre au survol (contraire à « The Sun Is Rare »), ou un simple `hover:bg-muted` plus foncé (trop proche du survol des fils, donc pas de hiérarchie).
 
 **Ajustement (même session)** : à la demande, `emphasis` est désormais toujours plein (crème dans le rail) avec un zoom de 2 % au survol (`motion-safe:`), au lieu du contour qui s'inversait au survol. D23 mise à jour.
+
+## Session 12 : génération des titres (2026-12-06)
+
+**Demande** : ajouter une génération de titre des conversations.
+
+**Contexte** : `generateTitle` de l'adapter prenait déjà les 40 premiers caractères du premier message. Lecture du code d'assistant-ui (`title-generation.js`) : le runtime appelle `generateTitle` quand le premier message est posé, puis **à nouveau à la fin du premier run si le thread n'a toujours pas de titre**. Le titre reçu dans le flux est seulement affiché, pas enregistré : l'adapter doit l'enregistrer lui-même avant de fermer le flux.
+
+**Fait (D24)**
+- `lib/ai/title.ts` (pur, testé) : `firstUserText` (message racine du thread, donc le même titre quelle que soit la branche affichée), `cleanTitle` (une ligne, sans guillemets ni ponctuation finale, 60 caractères max), `fallbackTitle`, consignes du modèle (la question est une donnée, pas une instruction).
+- `app/api/threads/[id]/title/route.ts` : auth, contrôle d'origine, `404` sous RLS, titre existant renvoyé sans appel au modèle, `generateText` puis `updateThread` et `recordUsage`.
+- L'adapter appelle cette route et renvoie le titre dans un `AssistantStream` ; s'il n'y en a pas encore, il renvoie un flux vide.
+
+**Course gérée** : le premier appel peut arriver avant que `/api/chat` ait enregistré le message utilisateur. La route répond alors `{ title: null }` sans appeler le modèle, et l'appel de fin de run fait le travail.
+
+**Écarté** : envoyer le texte depuis le client (n'importe qui pourrait se servir de la route comme d'un LLM gratuit, et c'est contraire à D14) ; générer le titre dans `onEnd` de `/api/chat` (il faudrait que le client attende ou recharge la liste, plus complexe pour le même résultat).

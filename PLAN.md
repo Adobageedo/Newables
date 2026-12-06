@@ -346,7 +346,7 @@ Navigateur (assistant-ui)
    1. corps validé par zod : `{ id: uuid, message: UIMessage }` ; le texte du message est limité (par exemple 2 000 caractères) ;
    2. auth (`401`), puis `getThread(id)` sous RLS (`404` si le thread n'appartient pas à l'utilisateur) ;
    3. `messages = [...await listMessages(id), message]`, puis `validateUIMessages({ messages, tools, dataSchemas })`. **L'historique ne vient jamais du corps de la requête** : un client ne peut pas fabriquer de faux messages de l'assistant ou de faux résultats d'outils ;
-   4. `saveMessage` du message utilisateur ; titre = 40 premiers caractères si le thread n'en a pas ;
+   4. `saveMessage` du message utilisateur ; titre généré par `POST /api/threads/[id]/title` (JOURNAL D24) ;
    5. `streamText`, puis `toUIMessageStream({ originalMessages: messages, generateMessageId, onEnd })` ;
    6. `onEnd` : `saveMessage` du message de l'assistant, puis `recordUsage` avec le `usage` du `streamText` ;
    7. `result.consumeStream()` (sans `await`) avant de renvoyer la réponse, pour que `onEnd` s'exécute même si l'onglet est fermé.

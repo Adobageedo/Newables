@@ -41,3 +41,16 @@ export function uiMessageToRow(
     content,
   };
 }
+
+/** Text parts of a stored message, on one line. Tool and file parts are skipped. */
+export function rowText(row: MessageRow): string {
+  const parts = row.content.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .map((part: { type?: unknown; text?: unknown }) =>
+      part.type === "text" && typeof part.text === "string" ? part.text : "",
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}

@@ -47,6 +47,7 @@ app/
   login/page.tsx              # Supabase email/password login
   api/chat/route.ts           # POST, runtime=nodejs: auth, thread ownership, history from DB, streamText, persistence in onEnd
   api/threads/...             # thread CRUD + GET messages (read-only; user-session Supabase client, RLS enforced)
+  api/threads/[id]/title/    # POST: names the thread with a small model from its stored first message
 components/
   assistant-ui/               # registry components (thread, thread-list, markdown-text…)
   runtime/
@@ -59,6 +60,8 @@ lib/
   ai/
     tools.ts                  # buildTools(writer): show_weather_chart
     prompt.ts                 # system prompt (today's date + tz, tool rules)
+    models.ts                 # SMALL_MODEL_ID for side tasks (titles, suggestions)
+    title.ts                  # thread title: first user message -> cleaned title (pure)
   chart/schema.ts             # ChartSpec zod schema (shared client/server)
   chart/build.ts              # buildChartSpec: weather data -> ChartSpec (pure)
   weather/                    # geocode, date-range, variables, open-meteo, stats, downsample, errors (server-only)

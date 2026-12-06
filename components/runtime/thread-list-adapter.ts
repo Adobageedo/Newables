@@ -100,18 +100,17 @@ export const threadListAdapter: RemoteThreadListAdapter = {
   async delete(remoteId) {
     await api(`/api/threads/${remoteId}`, { method: "DELETE" });
   },
-  // Title = start of the first user message. Saved before the stream ends,
-  // as the adapter contract requires.
-  async generateTitle(remoteId, messages) {
-    const first = messages.find((m) => m.role === "user");
-    const text = first?.content
-      .map((part) => (part.type === "text" ? part.text : ""))
-      .join(" ")
-      .trim();
-    const title = (text || "Nouvelle conversation").slice(0, 40);
-    await this.rename(remoteId, title);
+  // The server generates the title from the stored first message and saves
+  // it before answering, as the adapter contract requires (the runtime only
+  // displays the streamed title). An empty stream leaves the thread untitled:
+  // the runtime tries again once the run ends.
+  async generateTitle(remoteId) {
+    const { title } = await api<{ title: string | null }>(
+      `/api/threads/${remoteId}/title`,
+      { method: "POST" },
+    );
     return createAssistantStream((controller) => {
-      controller.appendText(title);
+      if (title) controller.appendText(title);
     });
   },
   unstable_useAdapters: useAdapters,
