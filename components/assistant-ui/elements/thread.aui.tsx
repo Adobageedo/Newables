@@ -488,7 +488,7 @@ const ThreadWelcome: FC = () => {
   return (
     <div className="aui-thread-welcome-root fade-in slide-in-from-bottom-1 animate-in fill-mode-both mb-6 flex flex-col gap-3 px-2 duration-200">
       <h1 className="aui-thread-welcome-message-inner text-3xl font-semibold sm:text-4xl">
-        La météo de vos sites, en graphique.
+        La météo de vos sites, en graphique
       </h1>
       <p className="text-muted-foreground max-w-[60ch] text-base">
         Demandez l&apos;évolution des températures, de la pluie ou du vent pour

@@ -15,7 +15,6 @@ import {
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbPage,
-  BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
 export const Assistant = () => {
@@ -30,10 +29,6 @@ export const Assistant = () => {
               <Separator orientation="vertical" className="mr-2 h-4" />
               <Breadcrumb>
                 <BreadcrumbList>
-                  <BreadcrumbItem className="text-muted-foreground hidden sm:inline-flex">
-                    Assistant météo
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator className="hidden sm:block" />
                   <BreadcrumbItem className="min-w-0">
                     <BreadcrumbPage className="truncate">
                       <ThreadListItemPrimitive.Title fallback="Nouvelle conversation" />
