@@ -9,5 +9,7 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./test/empty.ts", import.meta.url)),
     },
   },
+  // Component tests need no styles: skip the Tailwind PostCSS setup.
+  css: { postcss: { plugins: [] } },
   test: { include: ["**/*.test.ts"], exclude: ["node_modules/**"] },
 });

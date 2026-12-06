@@ -451,3 +451,9 @@ Serveur (route Next)                                                   ▼
 **Demande** : commiter `scripts/vercel-env-push.sh` (écrit par l'utilisateur) et `pnpm env:push`, l'améliorer et le tester.
 
 **Fait** : le script refuse une ligne sans `NAME=value` ou un nom invalide (avec le numéro de ligne), une cible inconnue et l'absence du CLI `vercel` ; il accepte les fins de ligne Windows. Tests Vitest qui lancent le vrai script avec un faux `vercel` sur le PATH (arguments et stdin enregistrés), sans réseau.
+
+## Session 21 : rendu sûr du texte du modèle (2026-12-06)
+
+**Constat** : l'invariant « Model output is untrusted » de CLAUDE.md n'était pas tenu dans `markdown-text.tsx` : les images markdown s'affichaient et les liens n'avaient ni `target` ni `rel`.
+
+**Fait** : `skipHtml`, `disallowedElements={["img"]}`, liens en `target="_blank" rel="noopener noreferrer nofollow"` (posés après les props pour ne pas être écrasés) ; le `urlTransform` par défaut de react-markdown retire déjà `javascript:` et `data:`. Tests de rendu du vrai composant (`TextMessagePartProvider` + `renderToStaticMarkup`) : script, HTML brut, image, lien `javascript:`, lien normal. Vitest ignore désormais la config PostCSS (inutile pour ces tests).

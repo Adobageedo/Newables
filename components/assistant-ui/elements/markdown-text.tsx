@@ -57,8 +57,13 @@ const MarkdownTextImpl: FC<MarkdownTextProps> = ({
     };
   }, [stableComponents]);
 
+  // Model output is untrusted (CLAUDE.md): no raw HTML, no images (an image
+  // URL chosen by the model can leak data after a prompt injection), and
+  // react-markdown's default urlTransform drops javascript: and data: links.
   return (
     <MarkdownTextPrimitive
+      skipHtml
+      disallowedElements={["img"]}
       remarkPlugins={[remarkGfm]}
       className="aui-md"
       components={markdownComponents}
@@ -165,6 +170,8 @@ const defaultComponents = memoizeMarkdownComponents({
         className,
       )}
       {...props}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
     />
   ),
   blockquote: ({ className, ...props }) => (
