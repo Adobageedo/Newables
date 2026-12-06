@@ -14,6 +14,8 @@
   --radius: 0.5rem;
   --background: oklch(97.4% 0.01 81.8);
   --foreground: oklch(26.9% 0.052 165.7);
+  /* Text on a foreground-filled surface (inverted button): the ground colour */
+  --foreground-inverse: var(--background);
   --card: oklch(98.8% 0.006 81.8);
   --card-foreground: oklch(26.9% 0.052 165.7);
   --popover: oklch(98.8% 0.006 81.8);
@@ -96,6 +98,7 @@
 [data-sidebar="sidebar"] {
   color-scheme: dark;
   --foreground: var(--sidebar-foreground);
+  --foreground-inverse: var(--sidebar);
   --muted: var(--sidebar-accent);
   --muted-foreground: oklch(78% 0.03 120);
   --accent: var(--sidebar-accent);

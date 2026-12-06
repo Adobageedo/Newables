@@ -32,6 +32,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D22 | 2026-12-06 | Connexion | Connexion et déconnexion en **Server Actions** (client serveur, cookies), `proxy.ts` (ex-middleware de Next 16) rafraîchit la session avec `getClaims()` et redirige vers `/login`. Pas de client Supabase dans le navigateur | Validée |
 | D21 | 2026-12-06 | Design system | Identité visuelle de **Newable** reprise de newable.energy (tokens shadcn/Tailwind v4 : crème, vert ink, ambre signal ; Space Grotesk, DM Sans, JetBrains Mono ; rayon 0,5 rem ; ombres teintées). Rail latéral en îlot ink, UI en français, logo Newable. Geste signature : traçabilité (provenance en mono) et hachures ambre pour la partie prévision des graphiques. Documenté dans `PRODUCT.md` et `DESIGN.md` | Validée |
 | D22 | 2026-12-06 | Organisation des styles | Une seule source de valeurs : `app/styles/tokens.css`. `app/globals.css` ne fait que le branchement (`var(--…)` vers les utilitaires Tailwind, utilitaire sémantique `text-data`, styles de base), les polices sont dans `app/fonts.ts` et la palette des graphiques côté TS dans `lib/chart/palette.ts` (références `var(--chart-n)`). Un test échoue si une couleur brute apparaît ailleurs | Validée |
+| D23 | 2026-12-06 | Variante de bouton `emphasis` | Action principale d'une zone (« Nouvelle conversation » dans le rail) : toujours plein (`bg-foreground` + `text-foreground-inverse`), léger zoom (2 %) au survol, désactivé sous `prefers-reduced-motion`. Variante de `Button`, réutilisable, pas une liste de classes ad hoc. Nouveau token `--foreground-inverse` (crème sur la page, ink dans le rail) pour que la même variante marche des deux côtés. Pas d'ambre (règle « The Sun Is Rare ») | Validée |
 
 ---
 
@@ -322,3 +323,13 @@ Serveur (route Next)                                                   ▼
 - `lib/chat/repo.test.ts` : mapping des lignes, upsert sur `(thread_id, id)`, suppression sans ligne touchée, erreurs remontées.
 
 **Reste à faire** : vérifier que le compte de démo existe et que les inscriptions sont fermées dans le dashboard, puis lancer les tests manuels et `scripts/rls-check.ts` de l'étape 6.
+
+## Session 11 : bouton « Nouvelle conversation » (2026-12-06)
+
+**Demande** : mieux mettre en évidence le bouton « Nouvelle conversation » du rail au survol, avec une classe de bouton réutilisable comme les autres composants principaux.
+
+**Fait (D23)** : variante `emphasis` dans `components/ui/button.tsx` (d'abord contour au repos et inversion au survol, voir l'ajustement), token `--foreground-inverse` dans `tokens.css` (re-scopé dans le rail) et mappé dans `globals.css`. `ThreadListNew` passe de `ghost` à `emphasis` et perd ses classes de survol ad hoc. Documenté dans `DESIGN.md` (section Buttons).
+
+**Écarté** : un fond ambre au survol (contraire à « The Sun Is Rare »), ou un simple `hover:bg-muted` plus foncé (trop proche du survol des fils, donc pas de hiérarchie).
+
+**Ajustement (même session)** : à la demande, `emphasis` est désormais toujours plein (crème dans le rail) avec un zoom de 2 % au survol (`motion-safe:`), au lieu du contour qui s'inversait au survol. D23 mise à jour.

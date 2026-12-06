@@ -268,10 +268,10 @@ export const ThreadListNew = forwardRef<
       render={
         <Button
           ref={ref}
-          variant="ghost"
+          variant="emphasis"
           data-slot="aui_thread-list-new"
           className={cn(
-            "hover:bg-muted data-active:bg-muted h-8 justify-start gap-2 rounded-md px-2.5 text-sm font-normal",
+            "h-8 justify-start gap-2 rounded-md px-2.5 text-sm",
             className,
           )}
           {...props}

@@ -17,6 +17,11 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Main action of an area: always filled (foreground on its ground),
+        // grows slightly on hover. Uses foreground/foreground-inverse, so it
+        // is cream on the ink rail and ink on the cream page.
+        emphasis:
+          "bg-foreground text-foreground-inverse hover:bg-foreground/90 motion-safe:hover:scale-[1.02]",
       },
       size: {
         default:
