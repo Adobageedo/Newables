@@ -445,3 +445,9 @@ Serveur (route Next)                                                   ▼
 **Demande** : rendre la ligne sous chaque graphique plus lisible, sans répéter ville, région, pays et dates ; garder seulement la source Open-Meteo. Le retrait du tableau « Voir les données » fait par l'utilisateur est commité.
 
 **Fait** : D40. Repéré sur l'exemple fourni : l'axe d'un cumul de pluie affichait « mm / h » ; il affiche maintenant « Pluie (mm, cumul) ».
+
+## Session 20 : script d'envoi des variables vers Vercel (2026-12-06)
+
+**Demande** : commiter `scripts/vercel-env-push.sh` (écrit par l'utilisateur) et `pnpm env:push`, l'améliorer et le tester.
+
+**Fait** : le script refuse une ligne sans `NAME=value` ou un nom invalide (avec le numéro de ligne), une cible inconnue et l'absence du CLI `vercel` ; il accepte les fins de ligne Windows. Tests Vitest qui lancent le vrai script avec un faux `vercel` sur le PATH (arguments et stdin enregistrés), sans réseau.

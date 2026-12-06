@@ -11,7 +11,8 @@
     "format": "oxfmt --check",
     "format:fix": "oxfmt",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "env:push": "scripts/vercel-env-push.sh"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.115",

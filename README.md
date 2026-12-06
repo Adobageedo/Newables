@@ -33,6 +33,10 @@ Supported window: from 92 days ago to today +15 days (Open-Meteo Forecast API). 
    Never use the `service_role` / secret key: every query runs with the user's session under RLS.
 5. `pnpm dev`, then open http://localhost:3000 and sign in.
 
+## Deploy (Vercel)
+
+After `vercel link`, `pnpm env:push` copies every variable of `.env.local` to the Vercel project (production and preview; other file or targets: `pnpm env:push .env.prod production`). Values go through stdin and are never printed; secrets are stored as sensitive.
+
 ## Checks
 
 ```bash
