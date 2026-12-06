@@ -6,6 +6,9 @@ import {
   weatherVariableSchema,
 } from "@/lib/weather/variables";
 
+/** Tool name, shared by the server tool and its UI. */
+export const WEATHER_TOOL = "show_weather_chart";
+
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)

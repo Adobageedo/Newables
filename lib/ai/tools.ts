@@ -6,13 +6,12 @@ import {
   fieldsFor,
   resolveGranularity,
   type ChartRequest,
+  WEATHER_TOOL,
 } from "@/lib/chart/request";
 import { checkPeriods, localDate, localHour } from "@/lib/weather/date-range";
 import { WeatherError } from "@/lib/weather/errors";
 import { geocode } from "@/lib/weather/geocode";
 import { getWeather } from "@/lib/weather/open-meteo";
-
-export const WEATHER_TOOL = "show_weather_chart";
 
 /**
  * Fetches the weather, builds the chart and writes it straight to the client

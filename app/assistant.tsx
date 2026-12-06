@@ -9,6 +9,11 @@ import {
 } from "@/components/ui/sidebar";
 import { ThreadListSidebar } from "@/components/assistant-ui/elements/threadlist-sidebar.aui";
 import { Separator } from "@/components/ui/separator";
+import {
+  InlineToolGroup,
+  WeatherChartUI,
+  WeatherToolUI,
+} from "@/components/weather/weather-tool-ui";
 import { ThreadListItemPrimitive } from "@assistant-ui/react";
 import {
   Breadcrumb,
@@ -17,9 +22,16 @@ import {
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 
+// Weather tool calls and charts render inline in the thread.
+const THREAD_COMPONENTS = {
+  ToolFallback: WeatherToolUI,
+  ToolGroup: InlineToolGroup,
+};
+
 export const Assistant = () => {
   return (
     <RuntimeProvider>
+      <WeatherChartUI />
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
           <ThreadListSidebar />
@@ -38,7 +50,7 @@ export const Assistant = () => {
               </Breadcrumb>
             </header>
             <div className="flex-1 overflow-hidden">
-              <Thread />
+              <Thread components={THREAD_COMPONENTS} />
             </div>
           </SidebarInset>
         </div>
