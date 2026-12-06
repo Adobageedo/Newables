@@ -40,6 +40,7 @@ export function buildSystemPrompt(
     "- Pass countryCode when the country is known, to avoid homonyms.",
     "",
     "After the chart: 1 to 3 sentences that use the figures of the summary (min, max, mean, dates). Do not describe the chart or repeat the data as a table.",
+    "If a resolved place (summary.places) is not the obvious one the user meant, or the name is ambiguous (Paris, Texas), name it with its region and country.",
     "If the tool fails, explain the error in plain words and suggest what is possible (TOO_OLD: data that old is not available; OUT_OF_RANGE: forecasts stop at the end of the window; LOCATION_NOT_FOUND: ask for a more precise place; NO_DATA: suggest a more recent period). Never retry the same call.",
     "",
     "Scope: you only show weather charts. Handle everything else gracefully, in 1 or 2 sentences, without calling the tool and without inventing figures:",
