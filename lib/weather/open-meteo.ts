@@ -1,12 +1,13 @@
 import "server-only";
 import { z } from "zod";
-import { splitAtToday, type Period } from "./date-range";
+import { splitBySource, type Period } from "./date-range";
 import { WeatherError } from "./errors";
 
 /**
- * Past days come from the Historical Weather API, today and later from the
- * Forecast API (D41). The past no longer changes much, so it is cached a day;
- * forecasts 15 minutes. The two APIs take the same parameters.
+ * Days older than a month come from the Historical Weather API, recent days
+ * and forecasts from the Forecast API (D41, D47). The old past no longer
+ * changes, so it is cached a day; the rest 15 minutes. The two APIs take the
+ * same parameters.
  */
 const SOURCES = {
   archive: {
@@ -15,6 +16,9 @@ const SOURCES = {
   },
   forecast: { url: "https://api.open-meteo.com/v1/forecast", revalidate: 900 },
 } as const;
+
+/** Per attempt; a request that fails or times out is tried once more (D47). */
+const TIMEOUT_MS = 8_000;
 
 type Source = keyof typeof SOURCES;
 
@@ -45,13 +49,13 @@ type WeatherRequest = {
   granularity: Granularity;
   startDate: string;
   endDate: string;
-  /** Local date of the place: the boundary between archive and forecast. */
+  /** Local date of the place, to split the period between the two APIs. */
   today: string;
 };
 
 /**
  * Weather for one place and one period. `fields` are Open-Meteo names (see
- * variables.ts). A period that spans today is fetched from both APIs, in
+ * variables.ts). A period that spans the boundary is fetched from both APIs, in
  * parallel, and joined. Coordinates are rounded to 2 decimals (about 1 km) so
  * that nearby requests share the Next fetch cache entry. No weather table in
  * the database (JOURNAL D11).
@@ -60,7 +64,7 @@ export async function getWeather(
   request: WeatherRequest,
   signal?: AbortSignal,
 ): Promise<WeatherData> {
-  const { archive, forecast } = splitAtToday(request, request.today);
+  const { archive, forecast } = splitBySource(request, request.today);
   const parts = await Promise.all([
     archive ? fetchSource("archive", request, archive, signal) : null,
     forecast ? fetchSource("forecast", request, forecast, signal) : null,
@@ -96,7 +100,7 @@ async function fetchSource(
   const started = performance.now();
   let json: unknown;
   try {
-    const res = await fetch(url, { signal, next: { revalidate } });
+    const res = await fetchWithRetry(url, revalidate, signal);
     json = await res.json();
     if (!res.ok) {
       const reason = (json as { reason?: unknown })?.reason;
@@ -132,4 +136,27 @@ async function fetchSource(
     values[field] = rest[field] ?? time.map(() => null);
   }
   return { time, values, timezone: parsed.data.timezone };
+}
+
+/**
+ * fetch with a timeout, tried twice: a network error or a timeout gets one
+ * more attempt, an HTTP error does not (the API answered). The user's abort
+ * stops everything.
+ */
+async function fetchWithRetry(
+  url: string,
+  revalidate: number,
+  signal?: AbortSignal,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    try {
+      return await fetch(url, {
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        next: { revalidate },
+      });
+    } catch (error) {
+      if (signal?.aborted || attempt === 2) throw error;
+    }
+  }
 }

@@ -64,24 +64,35 @@ export function supportedWindow(today: string) {
 }
 
 /**
- * Splits a period at today: past days come from the Historical Weather API,
- * today and later from the Forecast API (D41). One rule, the same boundary as
- * "passé / prévision" on the chart.
+ * Recent past days come from the Forecast API, like the forecasts (D47): the
+ * questions asked most often ("this week", "yesterday") then need one API
+ * only, and do not fail when the archive is slow. The Forecast API has real
+ * values for about 70 days back; 30 leaves a margin.
  */
-export function splitAtToday(
+export const RECENT_DAYS = 30;
+
+/**
+ * Splits a period between the two APIs: days before today - RECENT_DAYS come
+ * from the Historical Weather API, later days from the Forecast API.
+ */
+export function splitBySource(
   period: Period,
   today: string,
 ): { archive: Period | null; forecast: Period | null } {
   const { startDate, endDate } = period;
-  const yesterday = addDays(today, -1);
+  const boundary = addDays(today, -RECENT_DAYS);
+  const beforeBoundary = addDays(boundary, -1);
   return {
     archive:
-      startDate < today
-        ? { startDate, endDate: endDate < today ? endDate : yesterday }
+      startDate < boundary
+        ? {
+            startDate,
+            endDate: endDate < boundary ? endDate : beforeBoundary,
+          }
         : null,
     forecast:
-      endDate >= today
-        ? { startDate: startDate > today ? startDate : today, endDate }
+      endDate >= boundary
+        ? { startDate: startDate > boundary ? startDate : boundary, endDate }
         : null,
   };
 }

@@ -79,15 +79,15 @@ describe("getWeather", () => {
     expect(data.values.temperature_2m).toHaveLength(48);
   });
 
-  it("joins the archive (past days) and the forecast (from today)", async () => {
+  it("joins the archive (older days) and the forecast (last 30 days)", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const fetch = vi.fn(async (url: string | URL | Request) => {
       const archive = String(url).includes("archive-api");
       return Response.json({
         timezone: "Europe/Paris",
         daily: archive
-          ? { time: ["2026-12-04", "2026-12-05"], temperature_2m_mean: [1, 2] }
-          : { time: ["2026-12-06", "2026-12-07"], temperature_2m_mean: [3, 4] },
+          ? { time: ["2026-11-04", "2026-11-05"], temperature_2m_mean: [1, 2] }
+          : { time: ["2026-11-06", "2026-11-07"], temperature_2m_mean: [3, 4] },
       });
     });
     vi.stubGlobal("fetch", fetch);
@@ -95,28 +95,57 @@ describe("getWeather", () => {
     const data = await getWeather({
       ...request,
       fields: ["temperature_2m_mean"],
-      endDate: "2026-12-07",
-      today: "2026-12-06",
+      startDate: "2026-11-04",
+      endDate: "2026-11-07",
+      today: "2026-12-06", // boundary: 6 Nov
     });
 
     const urls = fetch.mock.calls.map(([url]) => String(url));
     expect(urls[0]).toContain("archive-api.open-meteo.com/v1/archive");
-    expect(urls[0]).toContain("start_date=2026-12-04&end_date=2026-12-05");
-    expect(urls[1]).toContain("start_date=2026-12-06&end_date=2026-12-07");
+    expect(urls[0]).toContain("start_date=2026-11-04&end_date=2026-11-05");
+    expect(urls[1]).toContain("api.open-meteo.com/v1/forecast");
+    expect(urls[1]).toContain("start_date=2026-11-06&end_date=2026-11-07");
     expect(data.time).toEqual([
-      "2026-12-04",
-      "2026-12-05",
-      "2026-12-06",
-      "2026-12-07",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
     ]);
     expect(data.values.temperature_2m_mean).toEqual([1, 2, 3, 4]);
+  });
+
+  it("tries a failed request once more", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(
+        Response.json(fixture("forecast-daily-lyon.json")),
+      );
+    vi.stubGlobal("fetch", fetch);
+
+    const data = await getWeather(request);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(data.time).toHaveLength(7);
+  });
+
+  it("gives up after two network failures", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetch = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    vi.stubGlobal("fetch", fetch);
+
+    const error = await getWeather(request).catch((e: unknown) => e);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(error).toMatchObject({ code: "UPSTREAM_ERROR" });
   });
 
   it("turns an API error into UPSTREAM_ERROR", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mockFetch(fixture("forecast-error.json"), 400);
+    const fetch = mockFetch(fixture("forecast-error.json"), 400);
     const error = await getWeather(request).catch((e: unknown) => e);
+    expect(fetch).toHaveBeenCalledOnce(); // the API answered: no retry
     expect(error).toBeInstanceOf(WeatherError);
     expect(error).toMatchObject({ code: "UPSTREAM_ERROR" });
   });

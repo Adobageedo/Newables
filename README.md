@@ -10,7 +10,7 @@ Ask about the weather in plain language and get the answer as a chart inside the
 - Ranking: "Quelle ville a été la plus pluvieuse le mois dernier entre Brest et Nice ?" (one bar per city).
 - Before / after: "Cette semaine contre la semaine dernière à Lyon" (two periods overlaid, mean gap).
 
-Supported window: from 1940 to today +15 days, up to a year per chart. Past days come from the Open-Meteo Historical Weather API, today and later from the Forecast API. Dates outside the window are explained, not drawn. The model never sees the data points: the server fetches Open-Meteo, builds the chart and sends it to the browser; the model gets a short summary.
+Supported window: from 1940 to today +15 days, up to a year per chart. Days older than a month come from the Open-Meteo Historical Weather API, the last 30 days and the forecast from the Forecast API, so the usual questions ("this week", "yesterday") need one API only. Dates outside the window are explained, not drawn. The model never sees the data points: the server fetches Open-Meteo, builds the chart and sends it to the browser; the model gets a short summary.
 
 ## How it works
 
@@ -25,7 +25,7 @@ sequenceDiagram
     R->>DB: check session and thread, reload the branch, save the user message
     R->>C: streamText(history, tool show_weather_chart)
     C->>R: show_weather_chart(places, periods, variables, chart type)
-    R->>OM: geocode + archive (past days) and forecast (from today), in parallel
+    R->>OM: geocode + archive (older than 30 days) and forecast (last 30 days onwards), in parallel
     R-->>B: data-chart part (the ChartSpec, streamed directly)
     R->>C: short summary (min / max / mean per series)
     C-->>B: 1 to 3 sentences, streamed

@@ -13,7 +13,7 @@ const fixture = (name: string) =>
 type Daily = { time: string[] } & Record<string, unknown[]>;
 
 // Geocoding first, then the weather: answer by host. A period that spans
-// today is split between the archive and the forecast (D41), so each call
+// the boundary is split between the archive and the forecast (D41, D47), so each call
 // gets the recorded days between its start_date and end_date.
 function mockOpenMeteo(weather: { daily?: Daily }) {
   vi.stubGlobal(
@@ -77,8 +77,8 @@ describe("showWeatherChart", () => {
     });
 
     expect(write).toHaveBeenCalledOnce();
-    // Geocoding, then the archive (4-5 Dec) and the forecast (6-10 Dec).
-    expect(fetch).toHaveBeenCalledTimes(3);
+    // Geocoding, then the forecast only: recent days come from it too (D47).
+    expect(fetch).toHaveBeenCalledTimes(2);
     const part = write.mock.calls[0][0];
     expect(part).toMatchObject({ type: "data-chart", id: "call-1" });
     expect(part.data.series[0].points).toHaveLength(7);

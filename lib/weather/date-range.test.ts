@@ -5,7 +5,7 @@ import {
   daysBetween,
   localDate,
   localHour,
-  splitAtToday,
+  splitBySource,
 } from "./date-range";
 import { WeatherError } from "./errors";
 
@@ -82,22 +82,23 @@ describe("checkPeriods", () => {
   });
 });
 
-describe("splitAtToday", () => {
+describe("splitBySource", () => {
   const split = (startDate: string, endDate: string) =>
-    splitAtToday({ startDate, endDate }, today);
+    splitBySource({ startDate, endDate }, today);
 
-  it("sends past days to the archive, today and later to the forecast", () => {
+  it("sends the last 30 days and the forecast to the Forecast API, older days to the archive", () => {
+    // Today 6 Dec: the boundary is 6 Nov.
     expect(split("2026-12-01", "2026-12-10")).toEqual({
-      archive: { startDate: "2026-12-01", endDate: "2026-12-05" },
-      forecast: { startDate: "2026-12-06", endDate: "2026-12-10" },
+      archive: null,
+      forecast: { startDate: "2026-12-01", endDate: "2026-12-10" },
+    });
+    expect(split("2026-11-01", "2026-11-30")).toEqual({
+      archive: { startDate: "2026-11-01", endDate: "2026-11-05" },
+      forecast: { startDate: "2026-11-06", endDate: "2026-11-30" },
     });
     expect(split("2003-08-01", "2003-08-31")).toEqual({
       archive: { startDate: "2003-08-01", endDate: "2003-08-31" },
       forecast: null,
-    });
-    expect(split(today, "2026-12-08")).toEqual({
-      archive: null,
-      forecast: { startDate: today, endDate: "2026-12-08" },
     });
   });
 });
