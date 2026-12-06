@@ -1,4 +1,9 @@
-// Refuses cross-origin browser requests so another origin cannot spend this app's model key or drive its tools. This is not authentication: add your own before you deploy the app publicly.
+/**
+ * Refuses cross-origin browser requests (CSRF) on the routes that write or
+ * call the model, so another site cannot use a signed-in visitor's session.
+ * Not authentication: every route also checks the Supabase session (401).
+ * Requests without these headers (curl, scripts) pass here and stop there.
+ */
 export function isAllowedRequestContext(req: Request) {
   const fetchSite = req.headers.get("sec-fetch-site");
   if (fetchSite !== null) {
