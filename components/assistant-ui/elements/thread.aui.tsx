@@ -25,6 +25,7 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/elements/tooltip-icon-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MAX_MESSAGE_LENGTH } from "@/lib/chat/limits";
 import { cn } from "@/lib/utils";
 import {
   ActionBarPrimitive,
@@ -545,6 +546,7 @@ const Composer: FC<{ autoFocus: boolean }> = ({ autoFocus }) => {
           rows={1}
           autoFocus={autoFocus}
           enterKeyHint="send"
+          maxLength={MAX_MESSAGE_LENGTH}
           aria-label="Votre message"
         />
         <ComposerAction />
@@ -956,6 +958,7 @@ const EditComposer: FC = () => {
       <ComposerPrimitive.Root className="aui-edit-composer-root border-foreground/10 focus-within:border-foreground/25 ms-auto flex w-full max-w-[85%] cursor-text flex-col rounded-(--composer-radius) border bg-(--composer-bg) transition-[border-color]">
         <ComposerPrimitive.Input
           className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none"
+          maxLength={MAX_MESSAGE_LENGTH}
           autoFocus
         />
         <div className="aui-edit-composer-footer mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">

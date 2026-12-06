@@ -21,6 +21,7 @@ import {
   withoutFiles,
 } from "@/lib/chat/attachments";
 import { branchUpTo, rowToUIMessage, uiMessageToRow } from "@/lib/chat/history";
+import { MAX_MESSAGE_LENGTH } from "@/lib/chat/limits";
 import { getUserRepo, unauthorized } from "@/lib/chat/session";
 import { isAllowedRequestContext } from "../request-context";
 
@@ -43,8 +44,6 @@ const bodySchema = z.object({
     })
     .passthrough(),
 });
-
-const MAX_TEXT_LENGTH = 2000;
 
 export async function POST(req: Request) {
   if (!isAllowedRequestContext(req)) {
@@ -88,9 +87,9 @@ export async function POST(req: Request) {
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("");
   // Plain-text bodies: the chat UI shows them as the message error.
-  if (text.length > MAX_TEXT_LENGTH) {
+  if (text.length > MAX_MESSAGE_LENGTH) {
     return new Response(
-      `Votre message est trop long (${MAX_TEXT_LENGTH} caractères au maximum).`,
+      `Votre message est trop long (${MAX_MESSAGE_LENGTH} caractères au maximum).`,
       { status: 413 },
     );
   }
