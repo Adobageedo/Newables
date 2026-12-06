@@ -234,6 +234,10 @@ Every answer that shows data carries its source, resolved place and period in on
 - Series colors in the fixed order chart-1..chart-5.
 - **The Measured Versus Forecast Rule.** The measured part of a series is a solid line; the forecast part of the same series is marked with the logo's diagonal amber hatching (a hatched band or pattern fill behind the forecast range, in `signal`). The boundary is today; the two parts never share a treatment.
 - Axis ticks and tooltip values in mono with tabular numerals.
+- **Temperature over several days is a min–max band** (one band per day, the mean as a line with dots), not an hourly zigzag; the hourly line is for "heure par heure" questions.
+- **Before / after**: two periods are overlaid day by day (same weekday under the same tick), with three figures on top (avant, après, écart), the gap between the lines shaded at ink 7%, and a tooltip giving both values and their difference.
+- **Mobile** (container under 480px): every other X tick, short axis titles ("°C"), legend and figures stacked, tooltip on tap, plot 220px tall.
+- **Accessible chart**: focusable, arrow keys move between points with the tooltip following, visible focus ring; an aria-label built from the summary; "Voir les données" unfolds the values table.
 - **The Readable Scale Rule.** Every chart draws its axes and their scales: an axis line on X and on each Y, tick marks with round values (every 2 °C, every 2 mm…), one major tick per day and a minor tick every 6 h on hourly series. Each axis has a title with its unit ("Température (°C)", "Pluie (mm / jour)"); an hourly X title names the time zone. With two Y axes, the right axis line, ticks and title take the colour of its series. The past / forecast switch is named on the plot ("← passé | prévision →"), not only in the legend.
 
 ## Do's and Don'ts

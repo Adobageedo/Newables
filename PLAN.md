@@ -149,16 +149,19 @@ Navigateur (assistant-ui)
 1. `lib/chart/schema.ts` : schéma zod `ChartSpec`, partagé entre le client et le serveur. C'est le contrat entre le serveur et le composant de rendu ; il est **construit par le serveur**, pas écrit par le modèle.
    ```ts
    {
-     type: "line" | "bar" | "area" | "composed",
+     type: "line" | "bar" | "area" | "range" | "composed",
      title: string,                                                    // max 80 caractères
-     xAxis: { kind: "time" | "category", label?: string },
+     xAxis: { kind: "time" | "category" | "period-day", label: string }, // titre avec unité / fuseau (D30)
      yAxes: { id: "left" | "right", label: string, unit: string }[],   // 1 ou 2 axes
      series: {
        name: string,
-       type?: "line" | "bar" | "area",
+       type?: "line" | "bar" | "area" | "range",
        yAxisId?: "left" | "right",
-       points: { x: string, y: number | null }[],                      // max 500 après sous-échantillonnage
+       period?: "before" | "after",                                    // comparaison de périodes (D31)
+       points: { x: string, y: number | null, low?: number | null, high?: number | null }[], // low/high : bande min–max (D32)
      }[],                                                              // 1 à 10 séries
+     forecastFrom?: string,                                            // début de la prévision (D28)
+     periods?: { label: string, start: string, end: string, mean: number }[], // 2 en comparaison : chiffres avant / après / écart
      caption?: string,                                                 // sources et lieux résolus
    }
    ```
@@ -166,17 +169,19 @@ Navigateur (assistant-ui)
    - une série par lieu et par variable, nommée avec le lieu résolu ;
    - un axe Y par unité (2 au maximum) ; si 2 unités, `composed` avec le type par défaut de chaque variable ;
    - `aggregate` différent de `none` : une valeur par lieu, axe X `category` (par exemple « quelle ville a été la plus chaude ») ;
+   - `chart.type: "range"` : une bande min–max par jour (`temperature_2m_min` / `_max`) avec la moyenne en trait (D32) ;
+   - deux périodes : séries alignées par rang de jour, axe X `period-day` (« lun. », « mar. »…), `periods` porte la moyenne de chacune pour les chiffres avant / après / écart (D31) ;
    - sous-échantillonnage, puis légende de bas de graphique (lieux résolus, source, `note` éventuelle).
 3. `lib/ai/tools.ts` : `buildTools(writer)`, une fonction appelée **par requête**, parce que l'outil a besoin du `writer` du flux.
    - `show_weather_chart`, avec une description courte et un `inputSchema` zod :
      ```ts
      {
        locations: { name: string /* max 100 */, countryCode?: string /* ISO 3166-1 alpha-2 */ }[], // 1 à 5
-       startDate: string, endDate: string,                     // YYYY-MM-DD
+       periods: { startDate: string, endDate: string }[],      // YYYY-MM-DD ; 1 ou 2 plages de même durée (D31)
        granularity: "hourly" | "daily",
        variables: WeatherVariable[],                           // 1 ou 2
        aggregate: "none" | "mean" | "min" | "max" | "sum",
-       chart: { type: "line" | "bar" | "area", title: string },
+       chart: { type: "line" | "bar" | "area" | "range", title: string }, // range : température seule, journalier (D32)
      }
      ```
    - `execute` : géocodage en parallèle, `resolveSource`, `getWeather` en parallèle, `buildChartSpec`, `writer.write({ type: "data-chart", id, data: spec })`.
@@ -186,7 +191,7 @@ Navigateur (assistant-ui)
    - la date du jour (ISO, avec le jour de la semaine) et le fuseau horaire ;
    - « Pour toute question météo, appelle `show_weather_chart`. Convertis toi-même les dates relatives en dates ISO absolues. » ;
    - « Un appel par graphique. Si plusieurs graphiques sont utiles, fais les appels en parallèle. » ;
-   - des conseils : température en `line`, précipitations en `bar`, `daily` au-delà de 7 jours, `aggregate` pour un classement ou une comparaison sur une période ;
+   - des conseils : température sur plusieurs jours en `range` (bande min–max), heure par heure en `line` ; précipitations en `bar` ; `aggregate` pour un classement entre lieux ; deux `periods` pour comparer avant / après (« cette semaine contre la semaine dernière », « les 7 prochains jours contre les 7 derniers ») ;
    - « Après le graphique, réponds en 1 à 3 phrases, dans la langue de l'utilisateur, à partir des `stats` renvoyées, sans tableau de chiffres. » ;
    - « Si l'outil échoue sur `OUT_OF_RANGE` ou `LOCATION_NOT_FOUND`, explique la limite et propose une alternative valide. Ne relance pas le même appel à l'identique. »
 5. `route.ts` (version sans persistance, complétée à l'étape 6) : `createUIMessageStream` → `streamText({ model, system, messages, tools: buildTools(writer), stopWhen: stepCountIs(3), maxOutputTokens })` → `writer.merge(...)` → `createUIMessageStreamResponse`. Vérifier les noms exacts dans la doc de l'AI SDK v7.
@@ -196,7 +201,8 @@ Navigateur (assistant-ui)
   - `buildChartSpec` : 2 villes × 1 variable donnent 2 séries et 1 axe ; 1 ville × température + pluie donnent `composed` avec 2 axes ; `aggregate: "max"` donne un axe `category` avec une valeur par ville ;
   - `execute` de `show_weather_chart` (`fetch` mocké, `writer` factice) : le `writer` reçoit 1 partie `data-chart` valide et la valeur renvoyée ne contient pas les séries brutes (moins de 2 Ko) ;
   - ville inconnue : l'erreur `LOCATION_NOT_FOUND` remonte avec son message ;
-  - entrée invalide (6 lieux, variable inconnue, titre trop long) : refusée par zod.
+  - entrée invalide (6 lieux, variable inconnue, titre trop long, 3 périodes, 2 périodes de durées différentes, `range` avec la pluie) : refusée par zod ;
+  - deux périodes : séries alignées sur 7 rangs, moyennes et écart justes ; `range` : `low` ≤ `y` ≤ `high` à chaque point.
 - Unitaire : `buildSystemPrompt(new Date("2026-12-06"))` contient bien la date et le jour.
 - Manuel :
   - « How will temperatures evolve in Lyon this week? » : les bonnes dates, un graphique en lignes.
@@ -223,6 +229,10 @@ Navigateur (assistant-ui)
    - Fusionne les séries sur un axe X commun (temporel ou par catégorie).
    - Affiche `Line`, `Bar`, `Area` ou un mélange (`ComposedChart`), avec 1 ou 2 axes Y et leurs unités.
    - Infobulle, légende dès 2 séries, légende de bas de graphique (`caption`).
+   - **Bande min–max** (`range`, D32) : aire entre min et max par jour, moyenne en trait avec points ; la partie prévision est hachurée.
+   - **Comparaison de périodes** (D31) : trois chiffres en tête (avant, après, écart), périodes superposées jour par jour, écart ombré entre les courbes, infobulle à deux valeurs et leur différence.
+   - **Mobile** (D33), selon la largeur du conteneur (< 480 px) : un repère sur deux en X, titres d'axes courts (« °C », « mm »), légende et chiffres empilés, infobulle au toucher, graphique de 220 px de haut.
+   - **Accessibilité** (D34) : `role="img"` et `aria-label` tirés du résumé (lieu, période, min et max) ; graphique focalisable, flèches gauche et droite pour parcourir les points, infobulle qui suit le focus, anneau de focus visible ; bouton « Voir les données » qui déplie le tableau des valeurs (lisible au lecteur d'écran, avec un bouton copier).
    - **Axes et échelles toujours visibles** (D30) : ligne d'axe et graduations sur X et sur chaque Y, valeurs rondes, un repère par jour et toutes les 6 h en horaire ; titre d'axe avec unité (et fuseau en horaire) ; axe droit à la couleur de sa série ; bascule passé / prévision nommée sur le graphique. Le `ChartSpec` porte donc les titres d'axes.
 2. Dans `MessagePrimitive.Parts`, brancher la partie `data-chart` sur `WeatherChart`. Le composant est chargé avec `next/dynamic` et `ssr: false`, et un squelette de hauteur fixe s'affiche pendant le chargement.
 3. UI de l'outil `show_weather_chart` (`components/weather/weather-tool-ui.tsx`) :

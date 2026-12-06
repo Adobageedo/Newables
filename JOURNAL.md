@@ -40,6 +40,10 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D28 | 2026-12-06 | Passé et prévision | Le `ChartSpec` porte `forecastFrom` ; la partie prévision reçoit les hachures ambre. Légende « passé » et non « mesuré » : les jours passés de la Forecast API sont des analyses de modèle, pas des relevés | Validée |
 | D29 | 2026-12-06 | Fuseaux horaires | `timezone=auto` pour chaque lieu, axe en heure locale de chaque lieu, fuseau indiqué dans la légende s'ils diffèrent | Validée |
 | D30 | 2026-12-06 | Axes et échelles | Chaque graphique trace ses axes et leurs échelles : lignes d'axe, graduations aux valeurs rondes, repère par jour (et toutes les 6 h en horaire), titre d'axe avec unité et fuseau, axe droit à la couleur de sa série, bascule passé / prévision écrite sur le graphique. Règle « Readable Scale » dans DESIGN.md | Validée |
+| D31 | 2026-12-06 | Comparaison de périodes | L'outil prend `periods` : 1 ou 2 plages **de même durée** (dans J−92 à J+16) au lieu d'une plage unique. Le serveur aligne les deux par rang de jour et calcule les moyennes et l'écart. Rendu : trois chiffres avant / après / écart, courbes superposées, écart ombré | Validée (recommandation acceptée) |
+| D32 | 2026-12-06 | Bande min–max | Nouveau type `range` : pour la température sur plusieurs jours, une bande min–max par jour avec la moyenne en trait (forme des bulletins météo), au lieu d'une courbe horaire en zigzag. Température seule, journalier. Claude garde `line` horaire pour « heure par heure » | Validée |
+| D33 | 2026-12-06 | Mobile | Sous 480 px de large (taille du conteneur) : un repère sur deux en X, titres d'axes courts, légende et chiffres empilés, infobulle au toucher, graphique de 220 px | Validée |
+| D34 | 2026-12-06 | Accessibilité des graphiques | `aria-label` tiré du résumé, navigation au clavier entre les points (infobulle qui suit, anneau de focus), bouton « Voir les données » qui déplie le tableau des valeurs | Validée |
 
 ---
 
@@ -392,4 +396,12 @@ Serveur (route Next)                                                   ▼
 **Fait** : axes titrés et gradués sur toutes les planches (D30), bascule « ← passé | prévision → » sur le graphique, planche « avant / après » (trois chiffres avant, après, écart ; périodes superposées jour par jour ; écart ombré ; infobulle à deux valeurs).
 
 **En attente** : ajout de `periods` (1 ou 2 plages de même durée) au contrat de l'outil pour la comparaison de périodes.
+
+## Session 16 : améliorations UI/UX retenues (2026-12-06)
+
+**Propositions** (7, classées par impact) : chiffres clés et extrêmes annotés, étiquettes au bout des courbes, bande min–max, « Voir les données » et lieu trouvé affiché dès le chargement, relances en un clic, mobile, accessibilité.
+
+**Retenues par l'utilisateur** : bande min–max (D32), mobile (D33), accessibilité (D34, qui inclut le tableau « Voir les données »), et `periods` comme recommandé (D31). Les autres restent des pistes « avec plus de temps ».
+
+**Fait** : PLAN.md (contrat de l'outil, `ChartSpec`, prompt, rendu, tests), DESIGN.md (règles du graphique), CLAUDE.md (contraintes de l'outil). Planches ajoutées au canevas « UI de l'outil météo ».
 
