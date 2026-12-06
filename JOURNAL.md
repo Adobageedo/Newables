@@ -34,6 +34,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D22 | 2026-12-06 | Organisation des styles | Une seule source de valeurs : `app/styles/tokens.css`. `app/globals.css` ne fait que le branchement (`var(--…)` vers les utilitaires Tailwind, utilitaire sémantique `text-data`, styles de base), les polices sont dans `app/fonts.ts` et la palette des graphiques côté TS dans `lib/chart/palette.ts` (références `var(--chart-n)`). Un test échoue si une couleur brute apparaît ailleurs | Validée |
 | D23 | 2026-12-06 | Variante de bouton `emphasis` | Action principale d'une zone (« Nouvelle conversation » dans le rail) : toujours plein (`bg-foreground` + `text-foreground-inverse`), léger zoom (2 %) au survol, désactivé sous `prefers-reduced-motion`. Variante de `Button`, réutilisable, pas une liste de classes ad hoc. Nouveau token `--foreground-inverse` (crème sur la page, ink dans le rail) pour que la même variante marche des deux côtés. Pas d'ambre (règle « The Sun Is Rare ») | Validée |
 | D24 | 2026-12-06 | Titre des conversations | **Généré par un LLM côté serveur** : `POST /api/threads/[id]/title` lit le premier message utilisateur **depuis Supabase** (jamais depuis le corps de la requête), demande 2 à 6 mots à `claude-haiku-5-5` (500 caractères en entrée, 30 jetons en sortie), enregistre le titre et la consommation dans `usage_events`. Pas d'appel si le thread a déjà un titre. Repli : 40 premiers caractères de la question si le modèle échoue | Validée (remplace « titre = 40 premiers caractères » du plan) |
+| D25 | 2026-12-06 | Questions de relance | Après chaque réponse terminée, **0 à 3 questions** proposées par `claude-haiku-5-5` (`POST /api/threads/[id]/suggestions`). Le client n'envoie que l'id du message ; le serveur relit la branche dans Supabase (6 derniers messages, 600 caractères chacun, 150 jetons en sortie). Le modèle peut répondre `NONE` : rien ne s'affiche. Pas de stockage ; consommation dans `usage_events`. Toute erreur donne une liste vide | Validée |
 
 ---
 
@@ -349,3 +350,17 @@ Serveur (route Next)                                                   ▼
 **Course gérée** : le premier appel peut arriver avant que `/api/chat` ait enregistré le message utilisateur. La route répond alors `{ title: null }` sans appeler le modèle, et l'appel de fin de run fait le travail.
 
 **Écarté** : envoyer le texte depuis le client (n'importe qui pourrait se servir de la route comme d'un LLM gratuit, et c'est contraire à D14) ; générer le titre dans `onEnd` de `/api/chat` (il faudrait que le client attende ou recharge la liste, plus complexe pour le même résultat).
+
+## Session 13 : questions de relance après une réponse (2026-12-06)
+
+**Demande** : que l'IA propose des questions après une réponse. Trois options présentées : un petit modèle après chaque réponse, des propositions produites par le modèle principal dans la même réponse (outil ou partie `data-suggestions`), ou des propositions calculées à partir du graphique, sans IA. **Choix : le petit modèle**, en laissant au modèle la possibilité de ne rien proposer ou d'en proposer plusieurs.
+
+**Lecture du code d'assistant-ui et de l'AI SDK**
+- `ThreadFollowupSuggestions` était déjà placé dans `thread.aui.tsx` ; il ne manquait qu'un `SuggestionAdapter` passé à `useChatRuntime` (`adapters.suggestion`). Le runtime l'appelle à la fin de chaque run, ignore ses erreurs et n'affiche rien pour une liste vide.
+- `createSuggestionAdapter` (fourni par assistant-ui) construit la conversation côté client et l'envoie : la route aurait accepté n'importe quel texte. **Écarté** au profit d'un adaptateur à nous qui n'envoie que l'id du message.
+- Pas de course avec la sauvegarde : l'AI SDK attend `onEnd` dans le `flush` du flux, donc le message de l'assistant est en base avant que le client voie la fin de la réponse.
+
+**Fait (D25)**
+- `lib/ai/models.ts` : `SMALL_MODEL_ID`, partagé par les titres et les suggestions. `rowText` déplacé dans `lib/chat/history.ts` (utilisé par les deux).
+- `lib/ai/suggestions.ts` (pur, testé) : consignes (questions que l'assistant sait traiter, `NONE` si rien ne convient, la conversation est une donnée), `buildTranscript`, `parseSuggestions` (retire puces, numéros et guillemets, doublons, lignes trop longues ; 3 au maximum).
+- Route `app/api/threads/[id]/suggestions/route.ts` et `components/runtime/suggestion-adapter.ts` (rien après une réponse annulée ou en erreur).

@@ -9,17 +9,20 @@ import {
 } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 import { attachmentAdapter } from "./attachment-adapter";
+import { useSuggestionAdapter } from "./suggestion-adapter";
 import { threadListAdapter } from "./thread-list-adapter";
 
 /**
  * One chat runtime per thread. The transport sends only the new message and
  * its parent id; the server rebuilds the history from its store (JOURNAL D14).
  * AssistantChatTransport creates the thread before sending and passes its
- * remote id as `id`.
+ * remote id as `id`. Follow-up suggestions come from a small model once a
+ * run ends (suggestion-adapter.ts).
  */
 function useThreadRuntime() {
+  const suggestion = useSuggestionAdapter();
   return useChatRuntime({
-    adapters: { attachments: attachmentAdapter },
+    adapters: { attachments: attachmentAdapter, suggestion },
     transport: new AssistantChatTransport({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ id, messages }) => ({

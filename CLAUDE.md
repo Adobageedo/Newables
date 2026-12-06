@@ -48,11 +48,13 @@ app/
   api/chat/route.ts           # POST, runtime=nodejs: auth, thread ownership, history from DB, streamText, persistence in onEnd
   api/threads/...             # thread CRUD + GET messages (read-only; user-session Supabase client, RLS enforced)
   api/threads/[id]/title/    # POST: names the thread with a small model from its stored first message
+  api/threads/[id]/suggestions/ # POST { messageId }: 0-3 follow-up questions from the stored branch
 components/
   assistant-ui/               # registry components (thread, thread-list, markdown-text…)
   runtime/
     runtime-provider.tsx      # useRemoteThreadListRuntime + useChatRuntime; transport sends { id, parentId, message }
     thread-list-adapter.ts    # RemoteThreadListAdapter -> /api/threads, + read-only ThreadHistoryAdapter (withFormat)
+    suggestion-adapter.ts     # SuggestionAdapter -> /api/threads/[id]/suggestions after each run
   weather/
     weather-chart.tsx         # pure renderer of a ChartSpec (lazy-loaded Recharts)
     weather-tool-ui.tsx       # loading / error state of the show_weather_chart tool call
@@ -62,6 +64,7 @@ lib/
     prompt.ts                 # system prompt (today's date + tz, tool rules)
     models.ts                 # SMALL_MODEL_ID for side tasks (titles, suggestions)
     title.ts                  # thread title: first user message -> cleaned title (pure)
+    suggestions.ts            # follow-up questions: transcript in, 0-3 questions out (pure)
   chart/schema.ts             # ChartSpec zod schema (shared client/server)
   chart/build.ts              # buildChartSpec: weather data -> ChartSpec (pure)
   weather/                    # geocode, date-range, variables, open-meteo, stats, downsample, errors (server-only)
