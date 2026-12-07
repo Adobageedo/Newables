@@ -2,7 +2,7 @@ import type { UIMessage } from "ai";
 import type { MessageRow } from "./types";
 
 /** Storage format written by assistant-ui's useChatRuntime. Never rename it. */
-export const MESSAGE_FORMAT = "ai-sdk/v6";
+const MESSAGE_FORMAT = "ai-sdk/v6";
 
 /**
  * The conversation the model must see: the chain of messages from the root

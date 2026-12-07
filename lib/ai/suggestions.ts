@@ -1,7 +1,7 @@
 import { rowText } from "@/lib/chat/history";
 import type { MessageRow } from "@/lib/chat/types";
 
-export const MAX_SUGGESTIONS = 3;
+const MAX_SUGGESTIONS = 3;
 const MAX_SUGGESTION_LENGTH = 120;
 
 /** The model only sees the end of the branch, each message cut: cost capped. */

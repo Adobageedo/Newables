@@ -1,7 +1,7 @@
 import { rowText } from "@/lib/chat/history";
 import type { MessageRow } from "@/lib/chat/types";
 
-export const TITLE_MAX_LENGTH = 60;
+const TITLE_MAX_LENGTH = 60;
 
 /** Only the start of the question is sent: enough to name it, cost capped. */
 const MAX_INPUT_LENGTH = 500;

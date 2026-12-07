@@ -2,12 +2,15 @@ import { downsample } from "@/lib/weather/downsample";
 import { WeatherError } from "@/lib/weather/errors";
 import type { Place } from "@/lib/weather/geocode";
 import type { WeatherData } from "@/lib/weather/open-meteo";
-import { summarize } from "@/lib/weather/stats";
+import { daysBetween } from "@/lib/weather/date-range";
+import { round, summarize } from "@/lib/weather/stats";
 import {
   TEMPERATURE_RANGE_FIELDS,
   VARIABLES,
+  type Granularity,
   type WeatherVariable,
 } from "@/lib/weather/variables";
+import { formatDay, formatPeriod } from "./format";
 import { fieldsFor, type ChartRequest } from "./request";
 import {
   MAX_POINTS,
@@ -22,7 +25,7 @@ const SOURCE =
 /** Everything the server fetched for one request. */
 export type ChartInput = {
   request: ChartRequest;
-  granularity: "hourly" | "daily";
+  granularity: Granularity;
   places: Place[];
   /** data[place][period], same order as the request. */
   data: WeatherData[][];
@@ -31,10 +34,10 @@ export type ChartInput = {
 };
 
 /** What goes back to the model: small, never the raw series (< 2 KB). */
-export type ChartSummary = {
+type ChartSummary = {
   places: string[];
   periods: { start: string; end: string }[];
-  granularity: "hourly" | "daily";
+  granularity: Granularity;
   source: string;
   notes: string[];
   series: {
@@ -56,24 +59,6 @@ export type ChartSummary = {
   };
 };
 
-const DAY = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** "6 déc. 2026" from "2026-12-06". */
-export function formatDay(date: string): string {
-  return DAY.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
-}
-
-function formatPeriod(start: string, end: string): string {
-  return start === end
-    ? formatDay(start)
-    : `${formatDay(start)} → ${formatDay(end)}`;
-}
-
 /** Field values of one variable (or of the band) at index i. */
 function pointAt(
   request: ChartRequest,
@@ -92,7 +77,7 @@ function pointAt(
 }
 
 /** First time that is forecast for a place: today (daily) or this hour. */
-function forecastStart(input: ChartInput, placeIndex: number): string {
+function firstForecastTime(input: ChartInput, placeIndex: number): string {
   const now = input.now[placeIndex];
   return input.granularity === "daily" ? now.date : now.hour;
 }
@@ -105,12 +90,7 @@ function relativeX(
   hourly: boolean,
 ): string {
   if (!hourly) return `J${index + 1}`;
-  const day = Math.round(
-    (Date.parse(`${time.slice(0, 10)}T00:00:00Z`) -
-      Date.parse(`${start}T00:00:00Z`)) /
-      86_400_000,
-  );
-  return `J${day + 1} ${time.slice(11, 13)} h`;
+  return `J${daysBetween(start, time) + 1} ${time.slice(11, 13)} h`;
 }
 
 const AGGREGATE_LABELS = {
@@ -122,7 +102,7 @@ const AGGREGATE_LABELS = {
 
 function axisTitle(
   variable: WeatherVariable,
-  granularity: "hourly" | "daily",
+  granularity: Granularity,
   aggregate: ChartRequest["aggregate"],
 ): string {
   const info = VARIABLES[variable];
@@ -204,7 +184,7 @@ export function buildChartSpec(input: ChartInput): {
       granularity,
       label: hourly ? "Heure de la période" : "Jour de la période",
     };
-    const forecastFrom = forecastStart(input, 0);
+    const forecastFrom = firstForecastTime(input, 0);
     series = request.periods.flatMap((period, k) =>
       request.variables.map((v, vi) => {
         const data = input.data[0][k];
@@ -259,7 +239,7 @@ export function buildChartSpec(input: ChartInput): {
           x: time,
           ...pointAt(request, data, fields[vi], i),
         }));
-        const start = forecastStart(input, pi);
+        const start = firstForecastTime(input, pi);
         const name =
           places.length > 1 && request.variables.length > 1
             ? `${place.name} · ${VARIABLES[v].label}`
@@ -333,9 +313,7 @@ export function buildChartSpec(input: ChartInput): {
       before,
       after,
       difference:
-        before !== null && after !== null
-          ? Math.round((after - before) * 10) / 10
-          : null,
+        before !== null && after !== null ? round(after - before) : null,
     };
   }
 

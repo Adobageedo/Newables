@@ -14,15 +14,10 @@ import {
   YAxis,
 } from "recharts";
 import { seriesColor } from "@/lib/chart/palette";
-import {
-  formatTick,
-  formatValue,
-  formatX,
-  hourlyTicks,
-  seriesKey,
-  type ChartRow,
-} from "@/lib/chart/rows";
+import { formatTick, formatValue, formatX } from "@/lib/chart/format";
+import { hourlyTicks, seriesKey, type ChartRow } from "@/lib/chart/rows";
 import type { ChartSpec } from "@/lib/chart/schema";
+import { round } from "@/lib/weather/stats";
 
 /**
  * The Recharts part of the weather chart, loaded lazily (next/dynamic): a pure
@@ -264,7 +259,7 @@ function PlotTooltip({ spec, row }: { spec: ChartSpec; row: ChartRow }) {
             <span>Écart</span>
             <span>
               {b - a > 0 ? "+" : ""}
-              {formatValue(Math.round((b - a) * 10) / 10, unit)}
+              {formatValue(round(b - a), unit)}
             </span>
           </li>
         )}

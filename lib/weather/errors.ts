@@ -4,7 +4,7 @@
  * can pick a title. Nothing here is a server failure: the route never returns a
  * 500 because of weather data.
  */
-export const WEATHER_ERROR_CODES = [
+const WEATHER_ERROR_CODES = [
   "LOCATION_NOT_FOUND",
   "TOO_OLD",
   "OUT_OF_RANGE",

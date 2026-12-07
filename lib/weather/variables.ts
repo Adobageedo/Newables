@@ -1,11 +1,12 @@
 import { z } from "zod";
+import type { ChartType } from "@/lib/chart/schema";
 
 /**
  * The only weather variables the model may ask for, and the one table that
  * maps them to Open-Meteo. `hourly: null` means the value only exists per day
  * (a daily maximum has no hourly equivalent).
  */
-export const WEATHER_VARIABLES = [
+const WEATHER_VARIABLES = [
   "temperature",
   "temperature_max",
   "temperature_min",
@@ -18,7 +19,9 @@ export const WEATHER_VARIABLES = [
 export const weatherVariableSchema = z.enum(WEATHER_VARIABLES);
 export type WeatherVariable = z.infer<typeof weatherVariableSchema>;
 
-export type ChartKind = "line" | "bar" | "area";
+/** Hour by hour, or one value per day. */
+export const granularitySchema = z.enum(["hourly", "daily"]);
+export type Granularity = z.infer<typeof granularitySchema>;
 
 type VariableInfo = {
   /** Series name in French ("Température max"). */
@@ -29,7 +32,7 @@ type VariableInfo = {
   hourly: string | null;
   daily: string;
   /** Chart type when the model asks for a mixed chart (two units). */
-  chart: ChartKind;
+  chart: Exclude<ChartType, "range">;
   /** A sum makes sense (rain), a mean does for the others. */
   cumulative: boolean;
 };
@@ -110,7 +113,7 @@ export const TEMPERATURE_RANGE_FIELDS = {
 /** Open-Meteo field of a variable at a granularity (null: daily only). */
 export function fieldFor(
   variable: WeatherVariable,
-  granularity: "hourly" | "daily",
+  granularity: Granularity,
 ): string | null {
   const info = VARIABLES[variable];
   return granularity === "hourly" ? info.hourly : info.daily;

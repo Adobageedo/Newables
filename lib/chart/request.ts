@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { daysBetween } from "@/lib/weather/date-range";
+import { chartTypeSchema } from "./schema";
 import {
   fieldFor,
+  granularitySchema,
   TEMPERATURE_RANGE_FIELDS,
+  type Granularity,
   VARIABLES,
   weatherVariableSchema,
 } from "@/lib/weather/variables";
@@ -48,15 +51,15 @@ export const chartRequestSchema = z
       .describe(
         "One period, or two of the same length to compare them (before / after)",
       ),
-    granularity: z.enum(["hourly", "daily"]),
+    granularity: granularitySchema,
     variables: z.array(weatherVariableSchema).min(1).max(2),
     aggregate: z
       .enum(["none", "mean", "min", "max", "sum"])
       .describe("Not none: one value per place over the period (ranking)"),
     chart: z.object({
-      type: z
-        .enum(["line", "bar", "area", "range"])
-        .describe("range: daily min–max band of the temperature"),
+      type: chartTypeSchema.describe(
+        "range: daily min–max band of the temperature",
+      ),
       title: z
         .string()
         .min(1)
@@ -111,7 +114,7 @@ export const MAX_HOURLY_DAYS = 16;
  * corrects what is impossible or misleading: daily max / min and the min–max
  * band only exist per day, and a long period is daily (MAX_HOURLY_DAYS).
  */
-export function resolveGranularity(request: ChartRequest): "hourly" | "daily" {
+export function resolveGranularity(request: ChartRequest): Granularity {
   const dailyOnly =
     request.chart.type === "range" ||
     request.variables.some((v) => VARIABLES[v].hourly === null) ||
@@ -124,7 +127,7 @@ export function resolveGranularity(request: ChartRequest): "hourly" | "daily" {
 /** Open-Meteo fields to fetch for a request. */
 export function fieldsFor(
   request: ChartRequest,
-  granularity: "hourly" | "daily",
+  granularity: Granularity,
 ): string[] {
   if (request.chart.type === "range") {
     return Object.values(TEMPERATURE_RANGE_FIELDS);

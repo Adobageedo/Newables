@@ -1,4 +1,4 @@
-export type Stats = {
+type Stats = {
   min: number | null;
   max: number | null;
   mean: number | null;

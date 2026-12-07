@@ -7,8 +7,8 @@ import { WeatherError } from "./errors";
  * which refuses later end dates). A period lasts at most a year, to keep the
  * response and the chart small.
  */
-export const ARCHIVE_START = "1940-01-01";
-export const FORECAST_DAYS = 16;
+const ARCHIVE_START = "1940-01-01";
+const FORECAST_DAYS = 16;
 export const MAX_PERIOD_DAYS = 366;
 
 export type Period = { startDate: string; endDate: string };
@@ -34,24 +34,31 @@ export function localHour(now: Date, timeZone: string): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:00`;
 }
 
+/**
+ * Midnight UTC of the day of "YYYY-MM-DD" or "YYYY-MM-DDTHH:00": local dates
+ * are handled as UTC days, so no time zone ever shifts them.
+ */
+export function parseDay(date: string): Date {
+  return new Date(`${date.slice(0, 10)}T00:00:00Z`);
+}
+
 /** Adds days to a YYYY-MM-DD date, without time zones involved. */
 export function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
+  const d = parseDay(date);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-/** Number of days from a to b (b - a). */
+/** Number of days from the day of a to the day of b (b - a). */
 export function daysBetween(a: string, b: string): number {
   return Math.round(
-    (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000,
+    (parseDay(b).getTime() - parseDay(a).getTime()) / 86_400_000,
   );
 }
 
 function isValidDate(date: string): boolean {
   return (
-    ISO_DATE.test(date) &&
-    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date
+    ISO_DATE.test(date) && parseDay(date).toISOString().slice(0, 10) === date
   );
 }
 
@@ -69,7 +76,7 @@ export function supportedWindow(today: string) {
  * only, and do not fail when the archive is slow. The Forecast API has real
  * values for about 70 days back; 30 leaves a margin.
  */
-export const RECENT_DAYS = 30;
+const RECENT_DAYS = 30;
 
 /**
  * Splits a period between the two APIs: days before today - RECENT_DAYS come

@@ -1,5 +1,6 @@
 "use client";
 
+import type { DeepPartial } from "ai";
 import {
   makeAssistantDataUI,
   type ToolCallMessagePartComponent,
@@ -8,7 +9,7 @@ import { AlertCircleIcon } from "lucide-react";
 import { useMemo, type FC, type PropsWithChildren } from "react";
 import { ToolFallback } from "@/components/assistant-ui/elements/tool-fallback.aui";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WEATHER_TOOL } from "@/lib/chart/request";
+import { WEATHER_TOOL, type ChartRequest } from "@/lib/chart/request";
 import { chartSpecSchema } from "@/lib/chart/schema";
 import { parseWeatherError, type WeatherErrorCode } from "@/lib/weather/errors";
 import { WeatherChart } from "./weather-chart";
@@ -20,11 +21,6 @@ const ERROR_TITLES: Record<WeatherErrorCode, string> = {
   INVALID_RANGE: "Période invalide",
   NO_DATA: "Pas de données",
   UPSTREAM_ERROR: "Service météo indisponible",
-};
-
-type ToolArgs = {
-  locations?: { name?: string }[];
-  periods?: { startDate?: string; endDate?: string }[];
 };
 
 /**
@@ -59,9 +55,10 @@ export const WeatherToolUI: ToolCallMessagePartComponent = (props) => {
   }
 
   if (props.status.type !== "running") return null;
-  const args = props.args as ToolArgs;
+  // Still streaming: any field can be missing.
+  const args = props.args as DeepPartial<ChartRequest>;
   const places = (args.locations ?? [])
-    .map((l) => l.name)
+    .map((l) => l?.name)
     .filter(Boolean)
     .join(", ");
   const period = args.periods?.[0];

@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  describeChart,
-  forecastStart,
-  formatTick,
-  formatX,
-  hourlyTicks,
-  mergeSeries,
-} from "./rows";
+import { describeChart, formatTick, formatX } from "./format";
+import { forecastStart, hourlyTicks, mergeSeries } from "./rows";
 import type { ChartSpec } from "./schema";
 
 const base: ChartSpec = {

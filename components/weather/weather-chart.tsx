@@ -4,12 +4,8 @@ import dynamic from "next/dynamic";
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { seriesColor } from "@/lib/chart/palette";
-import {
-  describeChart,
-  forecastStart,
-  formatValue,
-  mergeSeries,
-} from "@/lib/chart/rows";
+import { describeChart, formatValue } from "@/lib/chart/format";
+import { forecastStart, mergeSeries } from "@/lib/chart/rows";
 import type { ChartSpec } from "@/lib/chart/schema";
 import { cn } from "@/lib/utils";
 

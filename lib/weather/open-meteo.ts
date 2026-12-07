@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { splitBySource, type Period } from "./date-range";
 import { WeatherError } from "./errors";
+import type { Granularity } from "./variables";
 
 /**
  * Days older than a month come from the Historical Weather API, recent days
@@ -21,8 +22,6 @@ const SOURCES = {
 const TIMEOUT_MS = 8_000;
 
 type Source = keyof typeof SOURCES;
-
-export type Granularity = "hourly" | "daily";
 
 export type WeatherData = {
   /** Local times: "YYYY-MM-DD" (daily) or "YYYY-MM-DDTHH:00" (hourly). */

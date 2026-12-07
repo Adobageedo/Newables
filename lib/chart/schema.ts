@@ -1,12 +1,17 @@
 import { z } from "zod";
+import { granularitySchema } from "@/lib/weather/variables";
 
 /**
  * Contract between the server and the chart renderer, shared by both. The
  * server builds it from Open-Meteo data (lib/chart/build.ts); the model never
  * writes it. The renderer is a pure function of it.
  */
-export const MAX_SERIES = 10;
+const MAX_SERIES = 10;
 export const MAX_POINTS = 500;
+
+/** range: daily min–max band of the temperature. */
+export const chartTypeSchema = z.enum(["line", "bar", "area", "range"]);
+export type ChartType = z.infer<typeof chartTypeSchema>;
 
 const pointSchema = z.object({
   /** Axis position: local time, place name, or "J3" when comparing periods. */
@@ -21,7 +26,7 @@ const pointSchema = z.object({
 
 const seriesSchema = z.object({
   name: z.string(),
-  type: z.enum(["line", "bar", "area", "range"]),
+  type: chartTypeSchema,
   yAxisId: z.enum(["left", "right"]),
   unit: z.string(),
   /** First x of the forecast part of this series (D28); absent if all past. */
@@ -33,7 +38,7 @@ export const chartSpecSchema = z.object({
   title: z.string().max(80),
   xAxis: z.object({
     kind: z.enum(["time", "category", "period-day"]),
-    granularity: z.enum(["hourly", "daily"]).optional(),
+    granularity: granularitySchema.optional(),
     label: z.string(),
   }),
   yAxes: z

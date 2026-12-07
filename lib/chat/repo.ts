@@ -108,7 +108,7 @@ export function createChatRepo(supabase: Client): ChatRepo {
   };
 }
 
-export function toThread(record: ThreadRecord): ThreadRow {
+function toThread(record: ThreadRecord): ThreadRow {
   return {
     id: record.id,
     title: record.title,
@@ -118,7 +118,7 @@ export function toThread(record: ThreadRecord): ThreadRow {
   };
 }
 
-export function toMessage(record: MessageRecord): MessageRow {
+function toMessage(record: MessageRecord): MessageRow {
   return {
     threadId: record.thread_id,
     id: record.id,
