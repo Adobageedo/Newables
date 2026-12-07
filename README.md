@@ -80,6 +80,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - **Geocoding:** first match, filtered by country when known; Claude names the resolved place when it is ambiguous.
 - **Open-Meteo:** free for non-commercial use, about 10,000 calls a day.
 - **Supabase free tier:** the project pauses after 7 days without activity.
+- **Admin page (`/admin`):** a consumption dashboard on fictional data, with no backend yet. Any signed-in user can open it (no admin role), and costs use an indicative price.
 
 ## With more time
 

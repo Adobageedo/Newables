@@ -60,6 +60,7 @@ Trace des échanges, des recommandations et des décisions prises pendant la pr�
 | D48 | 2026-12-06 | Message trop long | **Le composer s'arrête à 2000 caractères** (`maxLength`, aussi sur l'édition d'un message), avec une seule constante `MAX_MESSAGE_LENGTH` (`lib/chat/limits.ts`) partagée avec la route. Constaté au test : après un 413, le client gardait le message refusé comme parent, alors que le serveur ne l'avait jamais enregistré ; le message suivant recevait `400 Unknown parent` et la conversation se vidait. Le 413 du serveur reste en filet de sécurité. Écarté : retirer le message refusé de l'arbre côté client, ce qui demande de toucher au runtime assistant-ui | Appliquée |
 | D49 | 2026-12-06 | Consignes du prompt (langue, lieux, semaine) | Quatre règles, constatées au test Playwright puis vérifiées sur les mêmes questions : **titre du graphique dans la langue du dernier message**, écrit aussi dans la description du champ `title` (le modèle lit le schéma au moment d'écrire le titre : 3 titres français sur 3 pour une question en anglais) ; **rien avant l'appel d'outil** (en espagnol, le raisonnement sur les dates s'affichait, collé à la réponse) ; **noms de lieux en anglais ou en alphabet latin** (le géocodeur ne trouvait pas « Москва ») ; **« cette semaine » = lundi à dimanche de la semaine en cours, même un dimanche** (le français prenait la semaine en cours, l'anglais et l'allemand les 7 jours suivants) | Appliquée |
 | D50 | 2026-12-06 | Une seule définition par chose | Audit de redondance, puis : **code mort retiré** (lecteur audio/vidéo et `surfaces.tsx`, ~850 lignes de validation d'outil dans `tool-fallback.aui.tsx`, icône GitHub, `textarea`, `safeBackgroundImage`/`canPreload`), car les pièces jointes sont limitées aux images et PDF et aucun outil ne demande de validation ; les composants de raisonnement **restent** (Sonnet 5.5 et Haiku 5.5 pensent par défaut, en mode adaptatif). **Routes** : un seul début `requireRepo(req?)` (403 cross-site, 401) et `notFound`/`invalidBody` dans `lib/chat/session.ts`, `RouteContext` de Next pour les paramètres, `MODEL_ID` rejoint `SMALL_MODEL_ID` dans `lib/ai/models.ts` avec `usageEvent()`. **lib** : un schéma pour la granularité et un pour le type de graphique, `parseDay` pour les dates « jour UTC », libellés français regroupés dans `lib/chart/format.ts`, `SOURCE` corrigé (il disait « Forecast from today », faux depuis D47). **Styles** : `tokens.css` en deux couches (palette `--palette-*` où chaque couleur brute n'apparaît qu'une fois, puis tokens sémantiques), piles de polices `--typeface-*` et courbe `--easing-panel` définies une fois, polices de next/font sur `<html>`, utilitaire `chart-card`. Rendu identique (mêmes valeurs) | Appliquée |
+| D51 | 2026-12-07 | Page admin de consommation | **Dashboard « classique » retenu** parmi cinq maquettes (rapport du mois, carte d'activité, jauges de quota, budget) : 4 chiffres clés, jetons par jour empilés entrée / sortie (Recharts, chargé à la demande), table des utilisateurs triée par taux de quota avec statut (actif, proche à 80 %, dépassé, suspendu), filtres, recherche sans accents, export CSV. **Données fictives, sans backend** : logique pure dans `lib/admin/usage.ts` (forme d'un regroupement par jour de `usage_events`, testée), données déterministes dans `lib/admin/mock-usage.ts` avec un « aujourd'hui » fixe. Quota **mensuel** (compté depuis le 1er), le reste suit la période choisie. Coût en dollars au **tarif indicatif**, à remplacer par la vraie grille. Page `/admin` protégée par la session (proxy), **sans rôle admin** pour l'instant | Appliquée (maquette) |
 
 ---
 
@@ -547,3 +548,48 @@ Serveur (route Next)                                                   ▼
 **Corrigé dans l'audit** : j'avais classé les composants de raisonnement comme morts ; ils ne le sont pas (thinking adaptatif par défaut sur les modèles utilisés).
 
 **Reste à faire** : essai à la main d'une conversation connectée (graphique, carte de chargement, appel d'outil replié) pour confirmer le rendu.
+
+
+---
+
+## Session 25 : tutoriel du code et avantages de TypeScript (2026-12-06)
+
+**Demande** : les avantages de TypeScript, et une explication des lignes principales du code (par exemple `useMemo(() => mergeSeries(spec), [spec])`) pour pouvoir les défendre.
+
+**Livrable** : `TUTO-CODE.md` (notes personnelles, non commitées). Il couvre les avantages de TypeScript illustrés par le projet (mode strict, exhaustivité par `Record`, contrat `ChartSpec` partagé, types générés), les constructions TS utilisées (`as const`, `keyof`, `Omit`, génériques, prédicats de type, assertions), le JS moderne, React (`useMemo` contre `memo`, `useEffect`, `useRef`, `useId`, `dynamic`), Next (route handlers, `server-only`, `proxy.ts`, Server Actions, cache de fetch), zod, la route de chat et l'outil ligne par ligne, Supabase et la RLS. Aucune décision de conception modifiée.
+
+---
+
+## Session 28 : page admin de consommation (2026-12-07)
+
+**Demande** : une page de profil admin pour suivre la consommation des utilisateurs, avec des données fictives et sans backend, dans le design du projet et avec ses composants (bouton, etc.). D'abord des maquettes pour comparer plusieurs UI / UX.
+
+**Maquettes** (canvas d'artefact privé) : trois pistes (tableau de bord + table, liste + fiche utilisateur, file de quotas et alertes), puis, à la demande, cinq dashboards seulement : classique, rapport du mois, carte d'activité utilisateurs × jours, jauges de quota avec projection hachurée, budget et coûts. **Choix de l'utilisateur : le dashboard classique** (D51).
+
+**Fait** : `app/admin/page.tsx`, `components/admin/` (rail, tableau de bord, graphique, table), `lib/admin/` (logique, données fictives, 11 tests). Uniquement les composants existants (`Button`, `Input`, `Sidebar`, `Breadcrumb`, `Skeleton`) et les tokens ; ambre pour « proche du quota », `destructive` pour le dépassement. Vérifié : typecheck, lint, 105 tests, build ; `/admin` sans session redirige vers `/login` (307). Pas de commit (demande de l'utilisateur).
+
+**Reste à faire** : essai à la main de `/admin` connecté ; avec un backend : rôle admin (vérifié côté serveur et en RLS), requête agrégée sur `usage_events`, actions (modifier un quota, suspendre), vraie grille tarifaire.
+
+**Ajout** : lien « Consommation » vers `/admin` dans le pied du rail du chat, au-dessus de « Se déconnecter », dans le même style.
+
+---
+
+## Session 26 : tutoriels appels / outils et threads (2026-12-07)
+
+**Demande** : un document qui explique ligne par ligne la logique des appels au modèle et de l'outil, et un autre pour le front et le back des threads avec assistant-ui.
+
+**Livrables** (notes personnelles, non commitées) :
+- `TUTO-APPELS-ET-OUTILS.md` : une question suivie du clic au graphique. Transport, contrôles de `/api/chat`, `streamText` et ses étapes, prompt, schéma de l'outil, `showWeatherChart`, géocodage, fenêtre de dates, Open-Meteo, `buildChartSpec`, résumé, parcours d'une erreur, rendu, titre et relances, coût.
+- `TUTO-THREADS.md` : vocabulaire, raisons du montage (D10, D14), runtime, adapters (liste, historique en lecture seule, relances, pièces jointes), primitives, routes, repo, format `ai-sdk/v6`, branches (`branchUpTo`), schéma SQL et RLS, trois scénarios complets, questions probables.
+
+Aucune décision de conception modifiée.
+
+---
+
+## Session 29 : déroulé de l'entretien et questions probables (2026-12-07)
+
+**Demande** : à partir de la consigne et de `steps.md`, préparer le déroulé de l'heure d'entretien avec Thomas Aribart (CTO) et Sébastien Renault, et la liste des questions probables.
+
+**Livrable** (notes personnelles, non commitées, ajoutées au `.gitignore`) : `ENTRETIEN.md`. Liste de contrôle de la veille, minutage (pitch 3 min, démo 14 min, code 15 min, discussion 20 min, questions 5 min), questions par thème avec réponses courtes (méthode et part de l'IA, architecture, threads, météo, LLM, performance, sécurité et coût, front, métier Newable, « explique cette ligne »), points faibles à dire d'abord, questions à leur poser. Met à jour `PREPARATION.md` (session 24) avec D47 à D51 et les résultats du test navigateur.
+
+**Recommandations (aucune décision de conception)** : commiter et pousser le travail en cours avant l'entretien ; nettoyer les fils de test en production ; être transparent sur le temps passé par rapport aux 4 h annoncées et sur les données simulées de la page admin ; corriger si possible l'ordre `saveMessage` / `recordUsage` dans `onEnd` avant la session.

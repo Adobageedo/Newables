@@ -1,5 +1,6 @@
 import type * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Sidebar,
   SidebarContent,
@@ -35,6 +36,12 @@ export function ThreadListSidebar({
       </SidebarContent>
       {props.collapsible !== "none" && <SidebarRail />}
       <SidebarFooter className="aui-sidebar-footer border-sidebar-border border-t px-4 py-3">
+        <Link
+          href="/admin"
+          className="text-sidebar-foreground/70 hover:text-sidebar-foreground text-sm"
+        >
+          Consommation
+        </Link>
         <form action={signOut}>
           <button
             type="submit"
