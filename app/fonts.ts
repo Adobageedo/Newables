@@ -1,7 +1,8 @@
 import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 // Newable's three typefaces (DESIGN.md). next/font needs TypeScript, so they
-// live here; app/globals.css maps the CSS variables to font-sans /
+// live here; app/styles/tokens.css builds the font stacks from their CSS
+// variables (--typeface-*), and app/globals.css maps those to font-sans /
 // font-display / font-mono.
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",

@@ -10,42 +10,16 @@
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
 
-@theme inline {
-  @keyframes collapsible-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(
-        --radix-collapsible-content-height,
-        var(--collapsible-panel-height, auto)
-      );
-    }
-  }
-  @keyframes collapsible-up {
-    from {
-      height: var(
-        --radix-collapsible-content-height,
-        var(--collapsible-panel-height, auto)
-      );
-    }
-    to {
-      height: 0;
-    }
-  }
-}
-
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-foreground-inverse: var(--foreground-inverse);
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono:
-    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--typeface-sans);
+  --font-display: var(--typeface-display);
+  --font-mono: var(--typeface-mono);
+  --ease-panel: var(--easing-panel);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-ink-muted: var(--ink-muted);
@@ -89,9 +63,31 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: 1.5rem;
+  --radius-3xl: calc(var(--radius) + 1rem);
   --animate-shimmer: shimmer-sweep var(--shimmer-duration, 1000ms) linear
     infinite both;
+  @keyframes collapsible-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(
+        --radix-collapsible-content-height,
+        var(--collapsible-panel-height, auto)
+      );
+    }
+  }
+  @keyframes collapsible-up {
+    from {
+      height: var(
+        --radix-collapsible-content-height,
+        var(--collapsible-panel-height, auto)
+      );
+    }
+    to {
+      height: 0;
+    }
+  }
   @keyframes shimmer-sweep {
     from {
       background-position: 150% 0;
@@ -105,12 +101,17 @@
 /*
  * Semantic utilities: repeated patterns get one name instead of a class list.
  * text-data: values, dates, sources, provenance (DESIGN.md "Facts in mono").
+ * chart-card: the card of a weather chart, and of its loading state.
  */
 @utility text-data {
-  font-family: var(--font-mono);
+  font-family: var(--typeface-mono);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   font-variant-numeric: tabular-nums;
+}
+
+@utility chart-card {
+  @apply bg-card shadow-soft my-3 rounded-lg border p-4;
 }
 
 @layer base {
@@ -135,9 +136,7 @@
   h2,
   h3,
   h4 {
-    /* Not var(--font-display): @theme inline does not emit it as a variable */
-    font-family:
-      var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--typeface-display);
     letter-spacing: -0.025em;
     text-wrap: balance;
   }

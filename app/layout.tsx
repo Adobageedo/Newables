@@ -37,8 +37,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
-      <body className={`${fontVariables} antialiased`}>
+    // Font variables on <html>: app/styles/tokens.css reads them in :root.
+    <html lang="fr" className={fontVariables}>
+      <body>
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

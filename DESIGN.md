@@ -119,9 +119,9 @@ Density is operational: 14px list rows, 32px rail items, one 44rem reading colum
 
 | File | Role |
 |---|---|
-| `app/styles/tokens.css` | **The only file with raw values**: `:root`, `.dark` and the rail's ink island |
-| `app/globals.css` | Wiring only (`var(--…)`): Tailwind imports, `@theme inline` mapping tokens to utilities, semantic utilities (`text-data`), base styles |
-| `app/fonts.ts` | The three `next/font` declarations, exported as `fontVariables` for `<body>` |
+| `app/styles/tokens.css` | **The only file with raw values**, in two layers: the palette (`--palette-*`, each colour once, plus typefaces and easing), then the semantic tokens of `:root`, `.dark` and the rail's ink island, which only point at the palette |
+| `app/globals.css` | Wiring only (`var(--…)`): Tailwind imports, `@theme inline` mapping tokens to utilities, semantic utilities (`text-data`, `chart-card`), base styles |
+| `app/fonts.ts` | The three `next/font` declarations, exported as `fontVariables` for `<html>` (tokens.css reads them in `:root`) |
 | `lib/chart/palette.ts` | Chart series colours for TypeScript, as `var(--chart-n)` references |
 
 Components use Tailwind token classes (`bg-surface`, `text-ink-muted`, `text-data`) and never raw values. `lib/design/no-raw-colors.test.ts` fails on any hex, `oklch()`/`rgb()`/`hsl()` or Tailwind palette hue (`text-red-500`…) outside `tokens.css`; black and white stay allowed for scrims. A repeated class list becomes a named `@utility` in `globals.css`.
@@ -167,7 +167,7 @@ Fixed order, never reshuffled: `chart-1-ink`, `chart-2-green`, `chart-3-signal`,
 
 **Character:** A geometric, slightly technical grotesk for headings over a soft humanist sans; monospace is reserved for facts (sources, dates, values) so data reads as data.
 
-Fonts load through `next/font` as `--font-space-grotesk`, `--font-dm-sans`, `--font-jetbrains-mono`. Tailwind exposes `font-sans` and `font-mono`. `@theme inline` does not emit `--font-display` as a CSS variable, so base styles (and any new CSS) reference `var(--font-space-grotesk)` directly. All `h1`–`h4` get Space Grotesk, `-0.025em` tracking and `text-wrap: balance` from the base layer.
+Fonts load through `next/font` as `--font-space-grotesk`, `--font-dm-sans`, `--font-jetbrains-mono`, on `<html>`. `tokens.css` builds the three stacks once (`--typeface-display`, `--typeface-sans`, `--typeface-mono`); Tailwind exposes them as `font-display`, `font-sans` and `font-mono`, and plain CSS or TypeScript (Recharts ticks) uses `var(--typeface-…)`. All `h1`–`h4` get Space Grotesk, `-0.025em` tracking and `text-wrap: balance` from the base layer.
 
 ### Hierarchy
 - **Display** (600, 1.875rem mobile / 2.25rem from `sm`): the empty-state heading only.

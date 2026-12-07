@@ -15,6 +15,12 @@ const WeatherPlot = dynamic(() => import("./weather-plot"), {
   loading: () => <Skeleton className="size-full" />,
 });
 
+/** Plot height; the loading state takes the compact one. */
+export const CHART_HEIGHT = {
+  compact: "h-[220px]",
+  full: "h-[300px]",
+} as const;
+
 /** Under 480px of container width: compact chart (DESIGN.md, Mobile). */
 function useCompact() {
   const ref = useRef<HTMLElement>(null);
@@ -47,11 +53,7 @@ export const WeatherChart = memo(function WeatherChart({
   const hatchId = `forecast-hatch-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   return (
-    <figure
-      ref={ref}
-      aria-label={describeChart(spec)}
-      className="bg-card shadow-soft my-3 rounded-lg border p-4"
-    >
+    <figure ref={ref} aria-label={describeChart(spec)} className="chart-card">
       <h3 className="text-base font-semibold">{spec.title}</h3>
       {spec.periods && <PeriodFigures spec={spec} compact={compact} />}
       <Legend
@@ -88,7 +90,12 @@ export const WeatherChart = memo(function WeatherChart({
           </pattern>
         </defs>
       </svg>
-      <div className={cn("mt-2", compact ? "h-[220px]" : "h-[300px]")}>
+      <div
+        className={cn(
+          "mt-2",
+          compact ? CHART_HEIGHT.compact : CHART_HEIGHT.full,
+        )}
+      >
         <WeatherPlot
           spec={spec}
           rows={rows}
@@ -98,7 +105,7 @@ export const WeatherChart = memo(function WeatherChart({
         />
       </div>
 
-      <figcaption className="text-muted-foreground mt-2 font-mono text-xs">
+      <figcaption className="text-muted-foreground text-data mt-2">
         {spec.caption}
       </figcaption>
     </figure>

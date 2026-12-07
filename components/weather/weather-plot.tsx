@@ -42,7 +42,7 @@ export default function WeatherPlot({
   const tick = {
     fill: "var(--muted-foreground)",
     fontSize: 11,
-    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
+    fontFamily: "var(--typeface-mono)",
   };
   const axisTitle = {
     fill: "var(--muted-foreground)",

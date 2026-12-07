@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { WEATHER_TOOL, type ChartRequest } from "@/lib/chart/request";
 import { chartSpecSchema } from "@/lib/chart/schema";
 import { parseWeatherError, type WeatherErrorCode } from "@/lib/weather/errors";
-import { WeatherChart } from "./weather-chart";
+import { CHART_HEIGHT, WeatherChart } from "./weather-chart";
 
 const ERROR_TITLES: Record<WeatherErrorCode, string> = {
   LOCATION_NOT_FOUND: "Lieu introuvable",
@@ -63,14 +63,14 @@ export const WeatherToolUI: ToolCallMessagePartComponent = (props) => {
     .join(", ");
   const period = args.periods?.[0];
   return (
-    <div className="bg-card shadow-soft my-3 rounded-lg border p-4" aria-busy>
-      <p className="text-muted-foreground font-mono text-xs">
+    <div className="chart-card" aria-busy>
+      <p className="text-muted-foreground text-data">
         Récupération de la météo
         {places && ` · ${places}`}
         {period?.startDate &&
           ` · ${period.startDate} → ${period.endDate ?? "…"}`}
       </p>
-      <Skeleton className="mt-3 h-[220px] w-full" />
+      <Skeleton className={`mt-3 w-full ${CHART_HEIGHT.compact}`} />
     </div>
   );
 };
