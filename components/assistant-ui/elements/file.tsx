@@ -2,18 +2,9 @@
 
 import { memo, type FC } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import {
-  FileIcon,
-  FileTextIcon,
-  ImageIcon,
-  MusicIcon,
-  VideoIcon,
-  BracesIcon,
-  DownloadIcon,
-} from "lucide-react";
+import { DownloadIcon, FileIcon, FileTextIcon, ImageIcon } from "lucide-react";
 import type { FileMessagePartComponent } from "@assistant-ui/react";
 import { cn } from "@/lib/utils";
-import { AudioPlayer, VideoPlayer } from "./media-player";
 
 const fileVariants = cva(
   "aui-file-root inline-flex items-center gap-3 rounded-lg transition-colors",
@@ -37,30 +28,15 @@ const fileVariants = cva(
   },
 );
 
+// Attachments are images or PDF only (lib/chat/attachments.ts).
 function getMimeTypeIcon(mimeType: string): FC<{ className?: string }> {
   const type = mimeType.toLowerCase();
-  if (type.startsWith("image/")) {
-    return ImageIcon;
-  }
-  if (type === "application/pdf") {
-    return FileTextIcon;
-  }
-  if (type === "application/json") {
-    return BracesIcon;
-  }
-  if (type.startsWith("text/")) {
-    return FileTextIcon;
-  }
-  if (type.startsWith("audio/")) {
-    return MusicIcon;
-  }
-  if (type.startsWith("video/")) {
-    return VideoIcon;
-  }
+  if (type.startsWith("image/")) return ImageIcon;
+  if (type === "application/pdf") return FileTextIcon;
   return FileIcon;
 }
 
-export type FileDataKind = "data-uri" | "url" | "base64" | "id";
+type FileDataKind = "data-uri" | "url" | "base64" | "id";
 
 function getFileDataKind(
   data: string,
@@ -157,7 +133,7 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export type FileRootProps = React.ComponentProps<"div"> &
+type FileRootProps = React.ComponentProps<"div"> &
   VariantProps<typeof fileVariants>;
 
 function FileRoot({
@@ -275,50 +251,10 @@ function FileDownload({
   );
 }
 
-export interface FilePlayerProps extends Omit<
-  React.ComponentProps<"div">,
-  "children"
-> {
-  data: string;
-  mimeType: string;
-  filename?: string | undefined;
-  sourceType?: "url" | "id" | undefined;
-}
-
-function FilePlayer({
-  data,
-  mimeType,
-  filename,
-  sourceType,
-  className,
-  ...props
-}: FilePlayerProps) {
-  const src = getFileHref(data, mimeType, sourceType);
-  const normalizedMimeType = mimeType.toLowerCase();
-
-  if (
-    !src ||
-    (!normalizedMimeType.startsWith("audio/") &&
-      !normalizedMimeType.startsWith("video/"))
-  ) {
-    return null;
-  }
-
-  return (
-    <div data-slot="file-player" className={cn("w-full", className)} {...props}>
-      {normalizedMimeType.startsWith("audio/") ? (
-        <AudioPlayer src={src} title={filename} />
-      ) : (
-        <VideoPlayer src={src} title={filename} />
-      )}
-    </div>
-  );
-}
-
 const FileImpl: FileMessagePartComponent = (part) => {
   // History from storage can carry fields of the wrong type; render a generic
-  // file instead of throwing. Without string data there is nothing to play,
-  // size or download.
+  // file instead of throwing. Without string data there is nothing to size
+  // or download.
   const data = typeof part.data === "string" ? part.data : undefined;
   const mimeType =
     typeof part.mimeType === "string"
@@ -340,39 +276,6 @@ const FileImpl: FileMessagePartComponent = (part) => {
         : kind === "base64"
           ? getBase64Size(data)
           : undefined;
-  const mediaSource =
-    data === undefined ? null : getFileHref(data, mimeType, sourceType);
-  const isMedia =
-    mimeType.toLowerCase().startsWith("audio/") ||
-    mimeType.toLowerCase().startsWith("video/");
-
-  if (data !== undefined && mediaSource && isMedia) {
-    return (
-      <div className="flex w-full max-w-xl flex-col gap-2">
-        <FilePlayer
-          data={data}
-          mimeType={mimeType}
-          {...(filename !== undefined && { filename })}
-          {...(sourceType !== undefined && { sourceType })}
-        />
-        <div className="flex min-w-0 items-center justify-end gap-2 px-1">
-          {bytes !== undefined && (
-            <FileSize
-              bytes={bytes}
-              className="text-muted-foreground text-[11px]"
-            />
-          )}
-          <FileDownload
-            data={data}
-            mimeType={mimeType}
-            {...(filename !== undefined && { filename })}
-            {...(sourceType !== undefined && { sourceType })}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <FileRoot>
       <FileIconDisplay mimeType={mimeType} />
@@ -392,35 +295,7 @@ const FileImpl: FileMessagePartComponent = (part) => {
   );
 };
 
-const File = memo(FileImpl) as unknown as FileMessagePartComponent & {
-  Root: typeof FileRoot;
-  Icon: typeof FileIconDisplay;
-  Name: typeof FileName;
-  Size: typeof FileSize;
-  Download: typeof FileDownload;
-  Player: typeof FilePlayer;
-};
-
+const File = memo(FileImpl);
 File.displayName = "File";
-File.Root = FileRoot;
-File.Icon = FileIconDisplay;
-File.Name = FileName;
-File.Size = FileSize;
-File.Download = FileDownload;
-File.Player = FilePlayer;
 
-export {
-  File,
-  FileRoot,
-  FileIconDisplay,
-  FileName,
-  FileSize,
-  FileDownload,
-  FilePlayer,
-  fileVariants,
-  getMimeTypeIcon,
-  getFileDataKind,
-  getFileHref,
-  getBase64Size,
-  formatFileSize,
-};
+export { File, getFileHref };
