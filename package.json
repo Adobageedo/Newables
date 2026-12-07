@@ -10,7 +10,7 @@
     "lint:fix": "oxlint --fix && oxfmt",
     "format": "oxfmt --check",
     "format:fix": "oxfmt",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "env:push": "scripts/vercel-env-push.sh"
   },

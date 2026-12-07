@@ -1,19 +1,16 @@
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText } from "ai";
 import { z } from "zod";
-import { SMALL_MODEL_ID } from "@/lib/ai/models";
+import { SMALL_MODEL_ID, usageEvent } from "@/lib/ai/models";
 import {
   buildTranscript,
   parseSuggestions,
   SUGGESTIONS_INSTRUCTIONS,
 } from "@/lib/ai/suggestions";
 import { branchUpTo } from "@/lib/chat/history";
-import { getUserRepo, unauthorized } from "@/lib/chat/session";
-import { isAllowedRequestContext } from "../../../request-context";
+import { invalidBody, notFound, requireRepo } from "@/lib/chat/session";
 
 export const runtime = "nodejs";
-
-type Context = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({ messageId: z.string().min(1).max(200) });
 
@@ -23,20 +20,18 @@ const bodySchema = z.object({ messageId: z.string().min(1).max(200) });
  * body, so the route cannot be used as a free LLM. Any failure gives an empty
  * list: suggestions are a bonus, not part of the answer.
  */
-export async function POST(req: Request, { params }: Context) {
-  if (!isAllowedRequestContext(req)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+export async function POST(
+  req: Request,
+  { params }: RouteContext<"/api/threads/[id]/suggestions">,
+) {
+  const repo = await requireRepo(req);
+  if (repo instanceof Response) return repo;
 
   const body = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!body.success) {
-    return Response.json({ error: "Invalid body" }, { status: 400 });
-  }
+  if (!body.success) return invalidBody();
   const threadId = (await params).id;
   const thread = await repo.getThread(threadId);
-  if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!thread) return notFound();
 
   const rows = await repo.listMessages(threadId);
   const last = rows.find((row) => row.id === body.data.messageId);
@@ -52,12 +47,7 @@ export async function POST(req: Request, { params }: Context) {
       maxOutputTokens: 150,
       abortSignal: req.signal,
     });
-    await repo.recordUsage({
-      threadId,
-      model: SMALL_MODEL_ID,
-      inputTokens: result.usage.inputTokens ?? 0,
-      outputTokens: result.usage.outputTokens ?? 0,
-    });
+    await repo.recordUsage(usageEvent(threadId, SMALL_MODEL_ID, result.usage));
     return Response.json({ suggestions: parseSuggestions(result.text) });
   } catch (error) {
     console.error("[suggestions]", error);

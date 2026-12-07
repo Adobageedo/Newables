@@ -1,16 +1,15 @@
-import { getUserRepo, unauthorized } from "@/lib/chat/session";
-
-type Context = { params: Promise<{ id: string }> };
+import { notFound, requireRepo } from "@/lib/chat/session";
 
 // Read-only: messages are written by /api/chat only (JOURNAL D14).
 // Rows are returned in the shape assistant-ui's withFormat decodes.
-export async function GET(_req: Request, { params }: Context) {
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+export async function GET(
+  _req: Request,
+  { params }: RouteContext<"/api/threads/[id]/messages">,
+) {
+  const repo = await requireRepo();
+  if (repo instanceof Response) return repo;
   const { id } = await params;
-  if (!(await repo.getThread(id))) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
+  if (!(await repo.getThread(id))) return notFound();
   const rows = await repo.listMessages(id);
   return Response.json(
     rows.map((row) => ({

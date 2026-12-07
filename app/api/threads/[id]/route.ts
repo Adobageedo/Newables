@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { getUserRepo, unauthorized } from "@/lib/chat/session";
-import { isAllowedRequestContext } from "../../request-context";
+import { invalidBody, notFound, requireRepo } from "@/lib/chat/session";
 
-type Context = { params: Promise<{ id: string }> };
+type Context = RouteContext<"/api/threads/[id]">;
 
 const patchSchema = z
   .object({
@@ -12,35 +11,24 @@ const patchSchema = z
   .strict();
 
 export async function GET(_req: Request, { params }: Context) {
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+  const repo = await requireRepo();
+  if (repo instanceof Response) return repo;
   const thread = await repo.getThread((await params).id);
-  if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json(thread);
+  return thread ? Response.json(thread) : notFound();
 }
 
 export async function PATCH(req: Request, { params }: Context) {
-  if (!isAllowedRequestContext(req)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+  const repo = await requireRepo(req);
+  if (repo instanceof Response) return repo;
   const patch = patchSchema.safeParse(await req.json().catch(() => null));
-  if (!patch.success) {
-    return Response.json({ error: "Invalid body" }, { status: 400 });
-  }
+  if (!patch.success) return invalidBody();
   const thread = await repo.updateThread((await params).id, patch.data);
-  if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json(thread);
+  return thread ? Response.json(thread) : notFound();
 }
 
 export async function DELETE(req: Request, { params }: Context) {
-  if (!isAllowedRequestContext(req)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+  const repo = await requireRepo(req);
+  if (repo instanceof Response) return repo;
   const deleted = await repo.deleteThread((await params).id);
-  if (!deleted) return Response.json({ error: "Not found" }, { status: 404 });
-  return new Response(null, { status: 204 });
+  return deleted ? new Response(null, { status: 204 }) : notFound();
 }

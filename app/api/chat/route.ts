@@ -13,6 +13,7 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
+import { MODEL_ID, usageEvent } from "@/lib/ai/models";
 import { buildSystemPrompt } from "@/lib/ai/prompt";
 import { buildTools } from "@/lib/ai/tools";
 import {
@@ -22,13 +23,15 @@ import {
 } from "@/lib/chat/attachments";
 import { branchUpTo, rowToUIMessage, uiMessageToRow } from "@/lib/chat/history";
 import { MAX_MESSAGE_LENGTH } from "@/lib/chat/limits";
-import { getUserRepo, unauthorized } from "@/lib/chat/session";
-import { isAllowedRequestContext } from "../request-context";
+import {
+  invalidBody,
+  jsonError,
+  notFound,
+  requireRepo,
+} from "@/lib/chat/session";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-const MODEL_ID = process.env.MODEL_ID ?? "claude-sonnet-5-5";
 
 // The client sends only the new message and the id of its parent. The history
 // is rebuilt from the store: a client cannot inject fake assistant messages or
@@ -46,29 +49,23 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!isAllowedRequestContext(req)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const repo = await getUserRepo();
-  if (!repo) return unauthorized();
+  const repo = await requireRepo(req);
+  if (repo instanceof Response) return repo;
 
   const body = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!body.success) {
-    return Response.json({ error: "Invalid body" }, { status: 400 });
-  }
+  if (!body.success) return invalidBody();
   const { id: threadId, parentId } = body.data;
 
   const thread = await repo.getThread(threadId);
-  if (!thread) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!thread) return notFound();
 
   const rows = await repo.listMessages(threadId);
   if (parentId && !rows.some((row) => row.id === parentId)) {
-    return Response.json({ error: "Unknown parent" }, { status: 400 });
+    return jsonError("Unknown parent", 400);
   }
   const existing = rows.find((row) => row.id === body.data.message.id);
   if (existing && existing.role !== "user") {
-    return Response.json({ error: "Invalid message" }, { status: 400 });
+    return jsonError("Invalid message", 400);
   }
 
   const history = parentId
@@ -80,7 +77,7 @@ export async function POST(req: Request) {
       messages: [...history, body.data.message],
     });
   } catch {
-    return Response.json({ error: "Invalid message" }, { status: 400 });
+    return jsonError("Invalid message", 400);
   }
   const userMessage = messages[messages.length - 1];
   const text = userMessage.parts
@@ -142,13 +139,7 @@ export async function POST(req: Request) {
           uiMessageToRow(threadId, responseMessage, userMessage.id),
         );
       }
-      const total = await usage;
-      await repo.recordUsage({
-        threadId,
-        model: MODEL_ID,
-        inputTokens: total?.inputTokens ?? 0,
-        outputTokens: total?.outputTokens ?? 0,
-      });
+      await repo.recordUsage(usageEvent(threadId, MODEL_ID, await usage));
     },
     onError,
   });
