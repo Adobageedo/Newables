@@ -62,15 +62,17 @@ lib/
   ai/
     tools.ts                  # buildTools(writer): show_weather_chart
     prompt.ts                 # system prompt (today's date + tz, tool rules)
-    models.ts                 # SMALL_MODEL_ID for side tasks (titles, suggestions)
+    models.ts                 # MODEL_ID (chat), SMALL_MODEL_ID (titles, suggestions), usageEvent()
     title.ts                  # thread title: first user message -> cleaned title (pure)
     suggestions.ts            # follow-up questions: transcript in, 0-3 questions out (pure)
   chart/schema.ts             # ChartSpec zod schema (shared client/server)
   chart/build.ts              # buildChartSpec: weather data -> ChartSpec (pure)
+  chart/rows.ts               # mergeSeries: ChartSpec -> Recharts rows (pure)
+  chart/format.ts             # every French chart label: dates, ticks, values, aria text
   weather/                    # geocode, date-range, variables, open-meteo (archive + forecast), stats, downsample, errors (server-only)
   chat/types.ts               # ChatRepo interface, ThreadRow, MessageRow
   chat/repo.ts                # createChatRepo(supabase): ChatRepo on Supabase, under the user's RLS
-  chat/session.ts             # getUserRepo(): repo of the signed-in user, or null (401)
+  chat/session.ts             # requireRepo(req?): user's repo, or the 403/401 response; notFound, invalidBody
   chat/history.ts             # branchUpTo (rebuild one branch from parent_id), UIMessage <-> row ("ai-sdk/v6")
   supabase/                   # server.ts (cookie-bound client, getUserId via getClaims), env.ts, types.ts (generated)
 proxy.ts                      # refreshes the Supabase session, redirects to /login (Next 16 "middleware")
@@ -107,7 +109,7 @@ supabase/migrations/          # SQL migrations (threads, messages, usage_events,
 - Keep pure logic in `lib/`, free of React and Next imports, and unit-test it there.
 - Server-only code (`lib/weather/*`, the route) never gets imported by client components. Use `import "server-only"` where relevant.
 - Components stay small; client components only where interactivity is needed.
-- UI: **French** copy. Colours, radius and shadows are defined once in `app/styles/tokens.css` (the only file with raw values; `app/globals.css` maps them to Tailwind utilities, fonts live in `app/fonts.ts`). Components use token classes only: a test (`lib/design/no-raw-colors.test.ts`) fails on any hex, oklch or Tailwind palette hue elsewhere. Charts use `--chart-1..5` in order; a forecast segment is marked with the amber hatching (DESIGN.md, signature move). No eyebrow label above headings.
+- UI: **French** copy. Colours, radius, shadows, typefaces and easing are defined once in `app/styles/tokens.css` (the only file with raw values: a `--palette-*` layer holds each colour once, semantic tokens point at it; `app/globals.css` maps them to Tailwind utilities, fonts live in `app/fonts.ts`). Components use token classes only: a test (`lib/design/no-raw-colors.test.ts`) fails on any hex, oklch or Tailwind palette hue elsewhere. Charts use `--chart-1..5` in order; a forecast segment is marked with the amber hatching (DESIGN.md, signature move). No eyebrow label above headings.
 - Supabase: RLS on every table; the app only uses the anon/publishable key with the user's session. **Never** the `service_role` key. Schema changes only go through `supabase/migrations/`, followed by `supabase gen types`.
 - Do not edit generated `components/assistant-ui/*` unless it is needed; compose around them.
 - No new dependency without a reason that can be stated in one line.
