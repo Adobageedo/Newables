@@ -16,8 +16,8 @@ import {
   type ChartSpec,
 } from "./schema";
 
-export const SOURCE =
-  "Open-Meteo (Historical Weather for past days, Forecast from today)";
+const SOURCE =
+  "Open-Meteo (Historical Weather API for days older than a month, Forecast API for recent days and forecasts)";
 
 /** Everything the server fetched for one request. */
 export type ChartInput = {
